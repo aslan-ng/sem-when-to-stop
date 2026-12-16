@@ -1,0 +1,11 @@
+primary: fused_ridge
+tolerance_pp: 5.0
+extra_dwell_us: 0.5
+ridge_alpha_per_feature: 1.0
+forest:
+  seed: 17
+  pixels: 8192
+  trees: 48
+  depth: 14
+  min_leaf: 8
+  scales: [1, 4, 16]

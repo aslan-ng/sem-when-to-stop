@@ -9,6 +9,11 @@ fraction, acquire another recorded view or abstain. It includes the official
 a deterministic stopping rule and a local Qwen agent. The scientific tools and
 controls run on CPU without Ollama.
 
+**v0.4.0 experiment.** [Low-dwell detector fusion](docs/fusion.md) reduced
+fraction MAE from 14.26 pp for the training mean to 11.83 pp for paired
+BSE–SE ridge regression. A secondary SE-only forest reached 10.27 pp.
+All methods reported every region. Both SE methods paid for two views.
+
 **v0.3.0 experiment.** [Supervised segmentation and fixed-budget acquisition](docs/acquisition.md) compare a pixel forest, a learned upgrade rule, local Qwen rankings and matched random upgrades across five budgets.
 
 **Earlier checkpoint, v0.2.0.** The new segmentation methods produced
@@ -51,6 +56,21 @@ All routes use [the same selection](data/selection.csv), verify workbook
 metadata, image dimensions, palette and shared masks, then prepare common
 1024 × 1024 center crops in `data/processed/`. There are 12 regions, four
 registered views per region and three specimens. See the [data guide](data/README.md).
+
+## Run low-dwell fusion and direct regression
+
+After installation and data preparation, run `python experiments/run_fusion.py`.
+This CPU experiment uses [fixed settings](configs/fusion.yaml) and requires
+no Ollama session. Use the printed directory in place of RUN_DIRECTORY below.
+Choose an unused output filename.
+
+```sh
+python -m pip install -e '.[plots]'
+python scripts/plot_fusion.py RUN_DIRECTORY results/fusion.png
+```
+
+Each run saves settings, predictions and costs by region, timing and training
+diagnostics, and summary scores by specimen. See the [protocol and full results](docs/fusion.md).
 
 ## Run the supervised acquisition experiment
 
