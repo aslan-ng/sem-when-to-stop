@@ -23,3 +23,14 @@ Positive gain_pp forecasts lower mean loss with a new view. Prefer positive
 gain_per_million_cost when more evidence is needed. SE can change contrast,
 higher dwell may reduce noise. If no view offers useful improvement, stop.
 Do not output prose. Make one tool call now."""
+
+RANK = """Return JSON with order (array of indices 0 to 3, each once) and reason (string). Order the four anonymous regions by expected
+reduction in absolute carbide fraction error if high-dwell BSE replaces low BSE.
+Put the most useful upgrade first. Two upgrades are primary, prefixes of the
+same ranking are used for other budgets. Each upgrade costs the same.
+fraction is the low-view forest mask area share. sensitivity is the share of
+pixels with forest probability in [0.4, 0.6). noise is the standard deviation
+of the fine residual. contrast is normalized intensity standard deviation.
+gain_pp is a noisy cross-fitted training estimate of error reduction in
+percentage points. Negative values predict harm. Images, if present, follow
+the same order as the reports. Give a short evidence-based reason."""

@@ -9,7 +9,9 @@ fraction, acquire another recorded view or abstain. It includes the official
 a deterministic stopping rule and a local Qwen agent. The scientific tools and
 controls run on CPU without Ollama.
 
-**Experimental branch, v0.2.0.** The new segmentation methods produced
+**v0.3.0 experiment.** [Supervised segmentation and fixed-budget acquisition](docs/acquisition.md) compare a pixel forest, a learned upgrade rule, local Qwen rankings and matched random upgrades across five budgets.
+
+**Earlier checkpoint, v0.2.0.** The new segmentation methods produced
 more candidates within tolerance. The learned reliability estimates
 transferred poorly across specimens. See the [comparison with v0.1.0](docs/measurement-results.md)
 before using the new default decisions.
@@ -49,6 +51,20 @@ All routes use [the same selection](data/selection.csv), verify workbook
 metadata, image dimensions, palette and shared masks, then prepare common
 1024 × 1024 center crops in `data/processed/`. There are 12 regions, four
 registered views per region and three specimens. See the [data guide](data/README.md).
+
+## Run the supervised acquisition experiment
+
+```sh
+python experiments/run_acquisition.py
+# Optional paired numerical and visual runs with the local Ollama models
+python experiments/run_acquisition.py --models qwen3.5:4b qwen3.5:9b
+```
+
+Each invocation prints a new results directory. Pass that directory to
+`python scripts/audit_acquisition.py RUN_DIRECTORY` to enumerate all possible
+allocations after scoring. Add `--plot results/batch.png` with the `plots` extra
+installed to generate a figure at a new path. The batch experiment accepts
+all regions. The sequential stopping experiments below remain separate.
 
 ## Run and verify the official controls
 
