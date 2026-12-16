@@ -1,0 +1,11 @@
+models: ["qwen3.5:4b", "qwen3.5:9b"]
+tolerance_pp: 5.0
+# Per region, in addition to the initial low BSE view.
+extra_dwell_us: 10.5
+max_noise_ratio: 0.5
+max_steps: 6
+options:
+  temperature: 0
+  seed: 17
+  num_ctx: 16384
+  num_predict: 256

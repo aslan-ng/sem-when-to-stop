@@ -14,7 +14,7 @@ def make_tools(episode: Episode) -> list[Tool]:
 
     @tool
     def measure_carbide_fraction(view: str) -> str:
-        """Read both quantitative predictions and diagnostics for an acquired view.
+        """Read all quantitative predictions and diagnostics for an acquired view.
 
         Args:
             view: An already observed view name.
@@ -45,15 +45,15 @@ def make_tools(episode: Episode) -> list[Tool]:
 
         Args:
             view: An already observed view name.
-            method: Either fitted or otsu.
+            method: One of fitted, otsu, adaptive or gmm.
         """
         report = episode.report(view)
         episode.measured[view].prediction(method)
-        return report[method]["sensitivity_pp"]
+        return report["candidates"][method]["sensitivity_pp"]
 
     @tool
     def compare_segmentation_methods(view: str) -> str:
-        """Compare both fractions and their predicted masks without ground truth.
+        """Compare the original two masks and all four measured fractions.
 
         Args:
             view: An already observed view name.
@@ -61,13 +61,11 @@ def make_tools(episode: Episode) -> list[Tool]:
         report = episode.report(view)
         return json.dumps(
             {
-                k: report[k]
-                for k in (
-                    "fitted_fraction",
-                    "otsu_fraction",
-                    "disagreement_pp",
-                    "between_masks_iou",
-                )
+                "fractions": {
+                    m: c["fraction"] for m, c in report["candidates"].items()
+                },
+                "method_range_pp": report["method_range_pp"],
+                "between_masks_iou": report["between_masks_iou"],
             }
         )
 
@@ -86,7 +84,7 @@ def make_tools(episode: Episode) -> list[Tool]:
 
         Args:
             view: An already observed view name.
-            method: Either fitted or otsu.
+            method: One of fitted, otsu, adaptive or gmm.
             reason: Brief evidence for accepting this measurement.
         """
         episode.accept_measurement(view, method, reason)
@@ -142,4 +140,6 @@ class AgentPolicy:
                 if episode.decision or step.step_number >= self.max_steps:
                     break
         if not episode.decision:
-            episode.abstain("No valid terminal tool call within the agent run.")
+            episode.abstain(
+                "No valid terminal tool call within the agent run.", fallback=True
+            )

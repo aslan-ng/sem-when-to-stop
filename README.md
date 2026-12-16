@@ -9,6 +9,11 @@ fraction, acquire another recorded view or abstain. It includes the official
 a deterministic stopping rule and a local Qwen agent. The scientific tools and
 controls run on CPU without Ollama.
 
+**Experimental branch, v0.2.0.** The new segmentation methods produced
+more candidates within tolerance. The learned reliability estimates
+transferred poorly across specimens. See the [comparison with v0.1.0](docs/measurement-results.md)
+before using the new default decisions.
+
 ### Install
 
 Run commands from the repository root with Python 3.10 or newer. The tracked
@@ -100,13 +105,14 @@ See the [evaluation protocol](docs/evaluation.md) before comparing new policies.
 
 ## Run the sequential policies
 
-The first command needs only the CPU dependencies. For the others, start
+The deterministic controls need only the CPU dependencies. For Qwen, start
 Ollama locally on port 11434 and confirm the two installed tags with
 `ollama list`. Run one command at a time. The launcher asks Ollama to unload
 the selected model on exit. It never pulls models.
 
 ```sh
 python experiments/run_agents.py
+python experiments/run_agents.py --model legacy-pruned
 python experiments/run_agents.py --model qwen3.5:4b
 python experiments/run_agents.py --model qwen3.5:4b --vision
 python experiments/run_agents.py --model qwen3.5:9b
@@ -114,13 +120,18 @@ python experiments/run_agents.py --model qwen3.5:9b --vision
 ```
 
 Pass `--data data/demo` for a synthetic trial. Use `--config` to provide
-an alternative to [agents.yaml](configs/agents.yaml). The default per-region
+an alternative to [agents.yaml](configs/agents.yaml). The separate
+`legacy-pruned` control uses [the original settings](configs/legacy.yaml).
+It skips an upgrade when both original segmentation methods are already
+ineligible for acceptance regardless of future views. The default per-region
 budget pays for low BSE plus up to 10.5 additional µs per pixel. This allows
 low SE and one high-dwell view. Compare **actual costs** with the starter
 batch policies, whose upgrade limit applies across four regions.
 
 Each region starts a fresh episode. Python automatically measures every
-acquired view. The single smolagents ToolCallingAgent sees a numerical
+acquired view with fitted, Otsu, adaptive and Gaussian mixture segmentation.
+The [experiment plan](docs/measurement-plan.md) defines the training-only
+risk estimates and acquisition forecasts. The single smolagents ToolCallingAgent sees a numerical
 report and three actions. Vision adds only the acquired grayscale PNGs
 in acquisition order. The same prompt, scientific tools, budget and
 model options apply. See [SEM tools and decisions](docs/sem-tools.md).
@@ -128,10 +139,15 @@ model options apply. See [SEM tools and decisions](docs/sem-tools.md).
 Each run writes `run.json`, `roi_results.csv`, `traces.jsonl` and
 `summary.json` under a unique directory. Only a finished run has a
 summary. The CSV records actual acquisition order and count, method, reason,
-instability, error, proxy cost and local inference seconds. An abstention
+estimated and observed error, training hits, proxy cost and inference seconds. An abstention
 keeps its cost and has no accepted prediction or error. Traces record
 measurement reports, tool requests, errors and the views sent to Ollama.
 Keep traces and scored files separate from agent inputs.
+
+For a separate evaluator-only measurement audit, use
+`python experiments/audit_measurements.py`. It reports per-method errors
+at fixed views and counts regions with at least one accurate candidate
+in hindsight. These diagnostics are unavailable to the agent.
 
 ### Plot the comparison
 
@@ -145,15 +161,15 @@ python scripts/plot_comparison.py results/BASELINE_RUN/otsu \
   --output results/comparison.png
 ```
 
-Choose one baseline method and one run per policy. The script refuses to
+Choose one baseline method and one run per policy per version. The script refuses to
 overwrite an existing PNG. For a fair modality comparison, use the same
 model, data, configuration and prompts. The chart reports actual spending
 and accepted coverage alongside error.
 
-### First public-data comparison
+### First public-data comparison (tag `v0.1.0`)
 
 One run per configuration on the same 12 public regions with the settings
-in `configs/agents.yaml` produced the following results. Mean cost is in
+in that tag's `configs/agents.yaml` produced the following results. Mean cost is in
 millions of dwell microseconds × pixels. Wrong stops count accepted errors
 above 5 pp. No agent exhausted its step limit without a decision.
 

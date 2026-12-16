@@ -26,6 +26,11 @@ def read_metrics(paths: list[Path]) -> dict[str, dict]:
         if summary["synthetic_demo"]:
             raise ValueError("Provide only public HCCI runs")
         policies = summary["policies"]
+        run_file = path / "run.json"
+        version = ""
+        if run_file.is_file():
+            # The initial release did not store a version in run.json.
+            version = "v" + json.loads(run_file.read_text()).get("version", "0.1.0")
         order = [p for p in CONTROLS if p in policies]
         order.extend(p for p in policies if p not in CONTROLS)
         for policy in order:
@@ -38,13 +43,17 @@ def read_metrics(paths: list[Path]) -> dict[str, dict]:
                     label += " · " + summary["method"].capitalize()
             elif policy == "deterministic":
                 label = "Deterministic"
+            elif policy == "legacy-pruned":
+                label = "Original rule, early stop"
             else:
                 label = (
                     policy.replace("qwen3.5:", "Qwen 3.5 ")
                     .replace("b-", "B-")
-                    .replace("-numeric", " · numbers")
-                    .replace("-vision", " · numbers + images")
+                    .replace("-numeric", " numeric")
+                    .replace("-vision", " visual")
                 )
+            if version:
+                label += " · " + version
             if label in rows:
                 raise ValueError(f"Duplicate policy {label}")
             rows[label] = stats
@@ -55,9 +64,9 @@ def read_metrics(paths: list[Path]) -> dict[str, dict]:
 
 def plot(rows: dict[str, dict], output: Path) -> None:
     """Render aligned measures, retaining undefined error at zero coverage."""
-    fig = Figure(figsize=(13, 3.0 + 0.45 * len(rows)))
+    fig = Figure(figsize=(14, 3.0 + 0.45 * len(rows)))
     axes = fig.subplots(1, 3)
-    fig.subplots_adjust(left=0.235, right=0.98, top=0.78, bottom=0.16, wspace=0.15)
+    fig.subplots_adjust(left=0.255, right=0.98, top=0.78, bottom=0.16, wspace=0.15)
     ink = "#142d40"
     fig.text(
         0.035,
@@ -70,7 +79,7 @@ def plot(rows: dict[str, dict], output: Path) -> None:
     fig.text(
         0.035,
         0.864,
-        "HCCI    /    12 registered regions    /    3 specimen folds    /    Percentage points (pp)",
+        "HCCI    /    12 regions    /    3 specimen folds    /    Coverage shows within tolerance (green) and wrong stops (red)",
         fontsize=11,
         color="#426176",
     )
@@ -88,7 +97,7 @@ def plot(rows: dict[str, dict], output: Path) -> None:
         axis.set(xlim=(0, 1.32 * scale), ylim=(len(rows) - 0.5, -0.5))
         axis.set_axis_off()
         for y, (name, value) in enumerate(zip(rows, values, strict=True)):
-            color = "#00786b" if name.startswith("Qwen") else "#54758e"
+            color = "#2164a4" if "v0.2.0" in name else "#54758e"
             if axis is axes[0]:
                 axis.text(
                     -0.05 * scale,
@@ -100,7 +109,13 @@ def plot(rows: dict[str, dict], output: Path) -> None:
                     fontsize=10,
                 )
             axis.barh(y, scale, height=0.42, color="#edf2f5")
-            axis.barh(y, value or 0, height=0.42, color=color)
+            if key == "coverage":
+                wrong = rows[name]["wrong_stop_fraction_of_all"] * 100
+                correct = value - wrong
+                axis.barh(y, correct, height=0.42, color="#00786b")
+                axis.barh(y, wrong, left=correct, height=0.42, color="#be4d38")
+            else:
+                axis.barh(y, value or 0, height=0.42, color=color)
             label = (
                 "undefined"
                 if value is None

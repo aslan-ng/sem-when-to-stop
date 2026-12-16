@@ -19,6 +19,19 @@ from smolagents.models import (
 )
 
 from .environment import Episode
+from .tools import METHODS
+
+
+def _compact(data: dict) -> dict:
+    """Round model-visible values only. Preserve full precision for scoring."""
+    return {
+        k: _compact(v)
+        if isinstance(v, dict)
+        else round(v, 5)
+        if isinstance(v, float)
+        else v
+        for k, v in data.items()
+    }
 
 
 def ollama(payload: dict) -> dict:
@@ -54,7 +67,7 @@ class OllamaModel(Model):
             role_conversions=tool_role_conversions,
             flatten_messages_as_text=True,
         )
-        reports = [self.episode.report(view) for view in self.episode.observed]
+        reports = _compact(self.episode.snapshot())
         history[-1]["content"] += "\nCurrent evidence " + json.dumps(reports)
         if "error" in self.episode.trace[-1]:
             history[-1]["content"] += (
@@ -84,7 +97,7 @@ class OllamaModel(Model):
                 fields["view"]["enum"] = list(self.episode.available)
             if function["name"] == "accept_measurement":
                 fields["view"]["enum"] = list(self.episode.observed)
-                fields["method"]["enum"] = ["fitted", "otsu"]
+                fields["method"]["enum"] = list(METHODS)
         start = perf_counter()
         response = ollama(
             {

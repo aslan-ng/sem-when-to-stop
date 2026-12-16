@@ -2,6 +2,7 @@
 
 import csv
 import json
+import math
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
@@ -9,12 +10,15 @@ from uuid import uuid4
 import yaml
 
 from reliable_sem.benchmark import summarize
-from reliable_sem.core import Dataset, Replay, ThresholdModel, iou
+from reliable_sem.core import Dataset, Replay, iou
 
 from .environment import Episode
 from .evaluation import UPSTREAM_COMMIT
-from .policies import DeterministicPolicy, Policy
-from .uncertainty import evidence
+from .policies import DeterministicPolicy, Policy, PrunedLegacyPolicy
+from .segmentation import MeasurementSettings
+from .uncertainty import RiskModel, fit_thresholds
+
+CONTROLS = ("deterministic", "legacy-pruned")
 
 
 def _score(episode: Episode, dataset: Dataset, region: dict) -> dict:
@@ -25,12 +29,10 @@ def _score(episode: Episode, dataset: Dataset, region: dict) -> dict:
     truth = dataset.label(region["roi"])
     reference = float(truth.mean())
     prediction = None
-    instability = None
+    risk = {}
     if decision.accepted:
         prediction = episode.measured[decision.view].prediction(decision.method)
-        instability = evidence(episode.measured, decision.view)[decision.method][
-            "instability_pp"
-        ]
+        risk = episode.risks[decision.view][decision.method]
     return {
         "specimen": region["specimen"],
         "roi": region["roi"],
@@ -40,7 +42,9 @@ def _score(episode: Episode, dataset: Dataset, region: dict) -> dict:
         "method": decision.method,
         "prediction_fraction": prediction.fraction if prediction else None,
         "reference_fraction": reference,
-        "instability_pp": instability,
+        "estimated_mae_pp": risk.get("mae_pp"),
+        "training_hits": risk.get("hits"),
+        "fallback": decision.fallback,
         "error_pp": abs(prediction.fraction - reference) * 100 if prediction else None,
         "iou": iou(prediction.mask, truth) if prediction else None,
         "cost_proxy": episode.cost,
@@ -54,28 +58,40 @@ def run_policy(
 ) -> Path:
     """Save one fresh run of one policy across every specimen fold."""
     settings = yaml.safe_load(config.read_text())
-    if name != "deterministic" and name not in settings["models"]:
+    if name not in CONTROLS and name not in settings["models"]:
         raise ValueError("Model must be listed in the experiment configuration")
-    if vision and name == "deterministic":
+    if vision and name in CONTROLS:
         raise ValueError("Vision is a Qwen option")
-    if settings["extra_dwell_us"] < 0 or settings["max_steps"] < 1:
-        raise ValueError("Use nonnegative extra dwell and a positive step limit")
+    if name == "legacy-pruned":
+        if "max_noise_ratio" not in settings:
+            raise ValueError(
+                "The legacy control needs max_noise_ratio from configs/legacy.yaml"
+            )
+        measurements = MeasurementSettings()
+    else:
+        measurements = MeasurementSettings(**settings["measurement"])
+    for key in ("extra_dwell_us", "tolerance_pp"):
+        value = settings[key]
+        if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
+            raise ValueError(f"{key} must be finite and nonnegative")
+    if type(settings["max_steps"]) is not int or settings["max_steps"] < 1:
+        raise ValueError("Use a positive step limit")
     tolerance = settings["tolerance_pp"]
     policy_name = (
-        name
-        if name == "deterministic"
-        else name + ("-vision" if vision else "-numeric")
+        name if name in CONTROLS else name + ("-vision" if vision else "-numeric")
     )
     dataset = Dataset(data)
     source = "demo" if dataset.synthetic else "hcci"
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     run = (
-        results / f"{source}-{policy_name.replace(':', '-')}-{stamp}-{uuid4().hex[:8]}"
+        results
+        / f"{source}-v0.2.0-{policy_name.replace(':', '-')}-{stamp}-{uuid4().hex[:8]}"
     )
     run.mkdir(parents=True, exist_ok=False)
     print(f"Saving {policy_name} to {run}", flush=True)
     metadata = {
         "policy": policy_name,
+        "version": "0.2.0",
         "data": str(data),
         "synthetic_demo": dataset.synthetic,
         "upstream_commit": UPSTREAM_COMMIT,
@@ -88,19 +104,19 @@ def run_policy(
         (run / "roi_results.csv").open("x", newline="") as csvfile,
     ):
         for held, train, test in dataset.folds():
-            models = {
-                method: ThresholdModel(method).fit(train, dataset.image, dataset.label)
-                for method in ("fitted", "otsu")
-            }
+            models = fit_thresholds(train, dataset)
+            risk = RiskModel.fit(train, dataset, measurements, tolerance)
             for region in test:
                 low_us = 1e6 * region["views"]["bse_low"]["dwell_s"]
                 height, width = region["crop_yxhw"][-2:]
                 budget = (low_us + settings["extra_dwell_us"]) * height * width
-                episode = Episode(Replay(region, dataset.image, budget), models)
+                episode = Episode(Replay(region, dataset.image, budget), models, risk)
                 policy: Policy
                 model = None
                 if name == "deterministic":
-                    policy = DeterministicPolicy(tolerance, settings["max_noise_ratio"])
+                    policy = DeterministicPolicy(measurements.min_hits)
+                elif name == "legacy-pruned":
+                    policy = PrunedLegacyPolicy(tolerance, settings["max_noise_ratio"])
                 else:
                     from .agent import AgentPolicy
                     from .models import OllamaModel
@@ -136,10 +152,13 @@ def run_policy(
         "synthetic_demo": dataset.synthetic,
         "tolerance_pp": tolerance,
         "policies": summarize(rows, tolerance),
-        "inference_s": sum(r["inference_s"] for r in rows),
-        "fallback_abstentions": sum(
-            r["reason"].startswith("No valid terminal") for r in rows
+        "accepted_count": sum(r["accepted"] for r in rows),
+        "wrong_stop_count": sum(
+            r["accepted"] and r["error_pp"] > tolerance for r in rows
         ),
+        "observations": sum(r["n_observations"] for r in rows),
+        "inference_s": sum(r["inference_s"] for r in rows),
+        "fallback_abstentions": sum(r["fallback"] for r in rows),
     }
     (run / "summary.json").write_text(
         json.dumps(summary, indent=2, allow_nan=False) + "\n"

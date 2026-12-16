@@ -1,9 +1,14 @@
 models: ["qwen3.5:4b", "qwen3.5:9b"]
 tolerance_pp: 5.0
-# Per region, in addition to the initial low BSE view.
+# Additional dwell beyond low BSE, in microseconds per registered pixel.
 extra_dwell_us: 10.5
-max_noise_ratio: 0.5
 max_steps: 6
+measurement:
+  local_window: 65
+  local_weight: 0.5
+  mixture_iterations: 20
+  neighbors: 3
+  min_hits: 2
 options:
   temperature: 0
   seed: 17

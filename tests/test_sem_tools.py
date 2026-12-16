@@ -11,8 +11,9 @@ from reliable_sem.demo import make_demo
 from sem_stop.environment import Episode
 from sem_stop.experiments import run_policy
 from sem_stop.policies import DeterministicPolicy
-from sem_stop.tools import measure_carbide_fraction
-from sem_stop.uncertainty import evidence
+from sem_stop.segmentation import MeasurementSettings
+from sem_stop.tools import METHODS, measure_carbide_fraction
+from sem_stop.uncertainty import RiskModel
 
 
 @pytest.fixture
@@ -30,20 +31,29 @@ def episode(tmp_path: Path) -> Episode:
         method: ThresholdModel(method).fit(train, dataset.image, training_label)
         for method in ("otsu", "fitted")
     }
-    return Episode(Replay(test[0], dataset.image, budget=32**2 * 11), models)
+    return Episode(
+        Replay(test[0], dataset.image, budget=32**2 * 11),
+        models,
+        RiskModel.fit(train, dataset, MeasurementSettings(), 5),
+    )
 
 
 def test_reports_and_charges(episode: Episode) -> None:
-    low = episode.report("bse_low")
+    low = episode.snapshot()
+    initial = low["observed"]["bse_low"]
     assert low["cost"] == 32**2 * 0.5
-    assert low["otsu"]["view_range_pp"] is None
+    assert low["change_pp"] == {}
     assert set(low["available"]) == {"se_low", "se_high", "bse_high"}
-    for method in ("otsu", "fitted"):
+    for method in METHODS:
         pred = episode.measured["bse_low"].prediction(method)
-        assert low[f"{method}_fraction"] == pred.mask.mean()
-        assert low[method]["sensitivity_pp"] == 100 * pred.features[0]
-    assert low["disagreement_pp"] == pytest.approx(
-        abs(low["otsu_fraction"] - low["fitted_fraction"]) * 100
+        assert initial["candidates"][method]["fraction"] == pred.mask.mean()
+        assert initial["candidates"][method]["sensitivity_pp"] == 100 * pred.features[0]
+    assert initial["disagreement_pp"] == pytest.approx(
+        abs(
+            initial["candidates"]["otsu"]["fraction"]
+            - initial["candidates"]["fitted"]["fraction"]
+        )
+        * 100
     )
     assert "label" not in json.dumps(low)
     assert episode.acquire_view("bse_low") == low
@@ -52,8 +62,12 @@ def test_reports_and_charges(episode: Episode) -> None:
     with pytest.raises(ValueError, match="Choose"):
         episode.accept_measurement("bse_low", "made_up", "guess")
     high = episode.acquire_view("bse_high")
-    assert high["otsu"]["view_range_pp"] == pytest.approx(
-        100 * abs(high["otsu_fraction"] - low["otsu_fraction"])
+    assert abs(high["change_pp"]["bse_low minus bse_high"]["otsu"]) == pytest.approx(
+        100
+        * abs(
+            high["observed"]["bse_high"]["candidates"]["otsu"]["fraction"]
+            - initial["candidates"]["otsu"]["fraction"]
+        )
     )
     assert list(episode.available) == ["se_low"]
     with pytest.raises(ValueError, match="budget"):
@@ -63,7 +77,7 @@ def test_reports_and_charges(episode: Episode) -> None:
     assert episode.cost == 32**2 * 11
     assert not episode.available
     episode.accept_measurement("bse_low", "otsu", "stable")
-    assert episode.trace[-1]["fraction"] == low["otsu_fraction"]
+    assert episode.trace[-1]["fraction"] == initial["candidates"]["otsu"]["fraction"]
     with pytest.raises(ValueError, match="ended"):
         episode.abstain("cannot undo acceptance")
 
@@ -71,7 +85,8 @@ def test_reports_and_charges(episode: Episode) -> None:
 def test_constant_image_and_terminal_abstention(episode: Episode) -> None:
     image = np.zeros((32, 32), dtype=np.uint8)
     measured = measure_carbide_fraction(image, "bse_low", episode._models)
-    report = evidence({"bse_low": measured}, "bse_low")
+    episode.measured["bse_low"] = measured
+    report = episode.report("bse_low")
     assert report["noise_over_contrast"] is None
     assert report["contrast"] == report["noise"] == 0
     json.dumps(report, allow_nan=False)
@@ -82,7 +97,15 @@ def test_constant_image_and_terminal_abstention(episode: Episode) -> None:
 
 
 def test_deterministic_stops_within_budget(episode: Episode) -> None:
-    DeterministicPolicy(tolerance_pp=5, max_noise_ratio=0).decide(episode)
+    # Force a case with no viable current prediction and two beneficial purchases.
+    episode._risk.errors["bse_low"][:] = 30
+    episode._risk.errors["se_low"][:] = 20
+    episode._risk.errors["bse_high"][:] = 10
+    episode._risk.errors["se_high"][:] = 25
+    episode.risks, episode.values = episode._risk.estimate_measurement_risk(
+        episode.measured, episode.available
+    )
+    DeterministicPolicy(min_hits=2).decide(episode)
     assert not episode.decision.accepted
     assert list(episode.observed) == ["bse_low", "se_low", "bse_high"]
 
@@ -122,6 +145,14 @@ def test_mock_ollama_uses_only_acquired_data(
         user = payload["messages"][-1]
         assert "synthetic_" not in json.dumps(payload)
         assert "reference_fraction" not in json.dumps(payload)
+        schemas = {
+            t["function"]["name"]: t["function"]["parameters"]["properties"]
+            for t in payload["tools"]
+        }
+        assert schemas["accept_measurement"]["method"]["enum"] == list(METHODS)
+        assert schemas["accept_measurement"]["view"]["enum"] == list(episode.observed)
+        assert schemas["acquire_view"]["view"]["enum"] == list(episode.available)
+        assert "gain_pp" in user["content"] and "boundary_density" in user["content"]
         if vision:
             assert len(user["images"]) == len(calls)
             for encoded, obs in zip(
@@ -136,7 +167,7 @@ def test_mock_ollama_uses_only_acquired_data(
         else:
             action, args = (
                 "accept_measurement",
-                {"view": "se_low", "method": "otsu", "reason": "stable"},
+                {"view": "se_low", "method": "gmm", "reason": "stable"},
             )
         return {
             "message": {
@@ -149,7 +180,10 @@ def test_mock_ollama_uses_only_acquired_data(
     AgentPolicy(model, 3, 5).decide(episode)
     assert len(calls) == 2
     assert episode.decision.accepted and episode.decision.view == "se_low"
-    assert episode.trace[-1]["fraction"] == episode.measured["se_low"].otsu.fraction
+    assert (
+        episode.trace[-1]["fraction"]
+        == episode.measured["se_low"].prediction("gmm").fraction
+    )
 
 
 def test_invalid_choice_falls_back_to_abstention(
