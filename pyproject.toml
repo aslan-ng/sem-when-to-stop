@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sem-stop"
-version = "0.5.0"
+version = "0.6.0"
 description = "Confidence-aware acquisition decisions for the HCCI SEM replay challenge"
 requires-python = ">=3.10"
 license = "MIT"
@@ -29,3 +29,6 @@ include = ["reliable_sem", "sem_stop", "sem_stop.*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.setuptools.package-data]
+sem_stop = ["replay.html"]

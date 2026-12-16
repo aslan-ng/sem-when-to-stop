@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>SEM-STOP · Acquisition replay</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f4;color:#142e32;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+header{background:#112d32;color:white}main,header>div,footer{width:min(1190px,94%);margin:auto}
+header>div,.row,nav,.tabs{display:flex;align-items:center;gap:12px}header>div{min-height:68px;gap:44px}header strong{display:flex;align-items:center;gap:12px;font-size:19px;letter-spacing:.8px}
+nav{gap:24px}nav button{background:none;color:#cadad9;border:0;border-radius:0;padding:22px 0 19px;border-bottom:3px solid transparent}nav button[aria-pressed=true]{color:#8af1d8;border-color:#75e4ca}
+button,select{font:inherit;font-size:14px;font-weight:600;border:1px solid #cfdad7;color:inherit;border-radius:8px;padding:10px 14px;background:white;cursor:pointer;max-width:100%}
+button:hover,select:hover{border-color:#05987f}button:disabled{opacity:.42;cursor:default}button:focus-visible,select:focus-visible{outline:3px solid #e59629;outline-offset:2px}
+.right{margin-left:auto}small,.note,footer{font-size:13px;color:#536c6e}.tag,label,.cap{font:600 11px/1.4 ui-monospace,monospace;letter-spacing:1.1px;text-transform:uppercase}.tag{color:#91e9d6}.cap,label{color:#527073}
+main{padding:25px 0 12px}h1,h2,h3,p{margin:0}h1{font-size:clamp(24px,3vw,34px);letter-spacing:-1.15px;line-height:1.2}h2{font-size:21px;letter-spacing:-.45px}h3{font-size:16px}
+.intro{margin-bottom:20px;flex-wrap:wrap}.intro .right{display:flex;gap:12px}label{display:grid;gap:5px}select{letter-spacing:0;text-transform:none;font:500 14px -apple-system,BlinkMacSystemFont,sans-serif;padding-right:30px;min-width:170px}
+.grid{display:grid;grid-template-columns:1.18fr 1fr;gap:20px;align-items:start}.card,.viewer{background:white;border-radius:15px;border:1px solid #dce5e1;overflow:hidden}.viewer{background:#0b1e22;color:white;border-color:#0b1e22}
+.toolbar{padding:12px 16px;background:#18363a;flex-wrap:wrap;gap:8px}.viewer button{background:none;color:#c0d3d4;padding:7px 12px;border:1px solid #476065;font-size:13px}.viewer button[aria-pressed=true]{background:#92ebd7;border-color:#92ebd7;color:#123739}.viewer small{color:#c7dada}
+.stage{position:relative;margin:auto;width:min(100%,max(335px,52vh));aspect-ratio:1;overflow:hidden;cursor:zoom-in}.stage img{position:absolute;width:100%;height:100%;object-fit:contain;transform-origin:inherit}.stage.zoom{cursor:zoom-out}.stage.zoom img{transform:scale(2)}.layer{opacity:.57}
+.info{padding:21px 23px}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:16px}.big{font-size:36px;font-weight:650;letter-spacing:-1px}.bar{height:7px;border-radius:8px;background:#e6edeb;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:#098876;border-radius:8px}
+hr{border:0;border-top:1px solid #e1e9e6;margin:18px 0}.signal{display:flex;gap:5px}.signal i{width:21px;height:9px;border-radius:3px;background:#dfe8e5}.signal i.on{background:#07816e}
+.action{background:#e9f6f1;border-radius:11px;padding:16px;margin-top:18px}.action h2{color:#076955}.action p{margin-top:6px;font-size:14px}.action.abstain{background:#f1f1ef}.action.abstain h2{color:#4b595c}
+.primary{background:#086f62;color:white;border:1px solid #086f62;flex:1}.primary:hover{background:#04564a}.controls{margin-top:16px}.outcome{border-left:4px solid #07816e;padding-left:12px;margin-top:18px}.wrong{border-color:#b45628}.wrong h3{color:#9f421d}
+[hidden]{display:none!important}.table{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap}td,th{padding:12px;text-align:right;border-bottom:1px solid #e0e7e5}td:first-child,th:first-child{text-align:left}th{font-size:12px;color:#496668;background:#e9f0ee}tr:hover{background:#f5faf8}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:15px;margin:16px 0}.compare{padding:18px}.compare select{width:100%}.compare h2{margin:8px 0}.compare p{margin:8px 0}.chip{background:#e3f3ec;color:#076357;font-size:12px;padding:5px 10px;border-radius:20px}
+footer{border-top:1px solid #d6e1de;margin:12px auto;padding:14px 0 25px}a{color:#006c62}details{margin-top:12px}summary{cursor:pointer;font-weight:600}.compact{font-size:13px}.pad{padding:16px 20px}.light{color:#ace7dc}
+@media(max-width:900px){.grid{grid-template-columns:1fr}.stage{width:min(100%,60vh)}.intro .right{margin:0;flex-wrap:wrap}.info{padding:16px}header>div{flex-wrap:wrap;gap:0;padding-top:12px}nav{order:3;width:100%;gap:20px}nav button{padding:14px 0 10px}.pair{grid-template-columns:1fr}.intro{gap:14px}.toolbar{padding:10px}.intro label,.intro select{width:100%}.intro .right{width:100%}.big{font-size:29px}.tag{font-size:10px}.row{flex-wrap:wrap}}
+</style></head>
+<body>
+<header><div><strong><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#81e7cd" stroke-width="2.5"><path d="M3 11V3H11M21 3H29V11M29 21V29H21M11 29H3V21"/><circle cx="16" cy="16" r="7"/><path d="M6 16H26"/></svg>SEM-STOP</strong>
+<nav aria-label="Views"><button data-page="replay">Replay</button><button data-page="compare">Compare policies</button><button data-page="history">Experiments</button></nav><span class="tag right" id="source"></span></div></header>
+<main>
+<div class="row intro"><div><h1 id="title"></h1><small id="subtitle"></small></div>
+<div class="right"><label id="roiBox">Region<select id="roi"></select></label><label id="policyBox">Policy<select id="policy"></select></label></div></div>
+<div id="cases" class="row" style="margin-bottom:16px;flex-wrap:wrap"><span class="cap">Guided examples</span></div>
+<section id="replay" class="grid">
+<div class="viewer">
+<div class="row toolbar"><button id="bse">BSE</button><button id="se">SE</button><small id="dwell" class="right"></small><button id="zoom">2×</button></div>
+<div id="stage" class="stage"><img id="micro" alt="Acquired SEM crop"><img class="layer" id="layer" alt="" hidden></div>
+<div class="row toolbar"><button id="raw">Original</button><button id="mask">SE mask</button><button id="label">Reference</button><small id="pixels" class="right"></small></div>
+</div>
+<div class="card info" aria-live="polite">
+<div class="row"><span class="cap" id="step"></span><span id="method" class="chip right"></span></div><hr>
+<div class="metrics"><div><div class="cap">Carbide fraction</div><div id="estimate" class="big"></div><div class="bar"><i id="fractionBar"></i></div><small>Estimated area share</small></div>
+<div><div class="cap">Proxy cost</div><div class="big" id="cost"></div><div class="bar"><i style="background:#537ba1" id="costBar"></i></div><small id="costNote"></small></div></div>
+<hr><div id="evidence"></div>
+<div id="decision" class="action"><div class="cap" id="actor"></div><h2 id="action"></h2><p id="reason"></p></div>
+<div class="outcome" id="outcome" hidden></div>
+<div class="row controls"><button id="prev">← Back</button><button class="primary" id="next"></button></div>
+<details><summary class="note">How to read the evidence</summary><p class="note" id="explain"></p></details>
+</div>
+</section>
+<section id="compare" hidden><div class="pair" id="pair"></div><div class="card"><div class="pad"><h2>All regions</h2><p class="note">Each policy starts with low-dwell BSE. Cost includes purchases followed by abstention.</p></div><div class="table" id="totals"></div></div></section>
+<section id="history" hidden><div class="card"><div class="row pad"><label>Scope<select id="scope"></select></label><label>Coverage<select id="coverage"><option>All policies</option><option>Full coverage only</option></select></label><button id="download" class="right">Export CSV</button></div><div class="table" id="results"></div></div><p class="note pad" id="runs"></p></section>
+<p class="note" style="margin-top:15px" id="note"></p>
+</main>
+<footer id="credit">HCCI SEM dataset · B.-I. Bachmann, M. Stiefel, M. Müller &amp; F. T. Mücklich · <a href="https://doi.org/10.5281/zenodo.21931379">Zenodo 21931379</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · Selected center crops with optional overlays.</footer>
+<script type="application/json" id="data">__REPLAY_DATA__</script>
+<script>
+"use strict";
+const data=JSON.parse(document.getElementById("data").textContent);
+const $=id=>document.getElementById(id), text=(id,s)=>$(id).textContent=s;
+const pct=n=>n==null?"—":(100*n).toFixed(2)+"%", pp=n=>n==null?"—":n.toFixed(2), cost=n=>(n/1e6).toFixed(3)+"M";
+const names=Object.keys(data.policies), ids=Object.keys(data.regions);
+const policy=()=>$("policy").value, region=()=>data.regions[$("roi").value], steps=()=>region().episodes[policy()];
+const action={acquire:"Acquire low-dwell SE",accept:"Accept estimate",abstain:"Abstain"};
+const options=(el,values,selected)=>{el.replaceChildren(...values.map(v=>new Option(v.replaceAll("_"," "),v)));if(values.includes(selected))el.value=selected};
+const pressed=(id,on)=>$(id).setAttribute("aria-pressed",String(on));
+const make=(tag,s)=>{const e=document.createElement(tag);e.textContent=s;return e};
+let page="replay", pos=0, view=0, mode="raw", revealed=false;
+let pair=["Qwen 4B · Vision","Gain > 0 pp"].map((v,i)=>names.includes(v)?v:names[i]);
+options($("roi"),ids,"Q980_0h_WC_Overview_Nital");
+options($("policy"),names,names.includes("Qwen 4B · Vision")?"Qwen 4B · Vision":"Gain > 0 pp");
+text("source",data.source.toUpperCase()+"  /  OFFLINE  ·  0.6.0");
+$("credit").hidden=data.source==="synthetic";
+const examples=[
+ ["Overview · vision","Q980_0h_WC_Overview_Nital","Qwen 4B · Vision"],
+ ["Detail · vision","Q980_0h_WC_Detail_Nital","Qwen 4B · Vision"],
+ ["AsCast · gain rule","AsCast_Detail_Nital","Gain > 0 pp"],
+ ["Overview · gain rule","Q980_0h_WC_Overview_Nital","Gain > 0 pp"]
+];
+for(const [title,roi,name] of examples){
+ if(!ids.includes(roi)||!names.includes(name))continue;
+ const button=make("button",title);button.style.padding="6px 12px";
+ button.onclick=()=>{$("roi").value=roi;$("policy").value=name;reset()};
+ $("cases").append(button);
+}
+function picture(){
+ const r=region();
+ $("micro").src=r.images[view];
+ $("stage").style.transformOrigin="center";
+ $("micro").onload=()=>text("pixels",$("micro").naturalWidth+" × "+$("micro").naturalHeight);
+ $("layer").hidden=mode==="raw";
+ if(mode!=="raw")$("layer").src=r[mode];else $("layer").removeAttribute("src");
+ $("layer").alt=mode==="mask"?"SE forest mask in mint":mode==="label"?"Reference annotation in amber":"";
+ $("stage").classList.remove("zoom");text("zoom","2×");
+ $("se").disabled=pos===0;$("mask").disabled=view===0;$("label").disabled=!revealed;
+ pressed("bse",view===0);pressed("se",view===1);
+ for(const id of ["raw","mask","label"])pressed(id,id===mode);
+ text("dwell",r.dwell[view].toFixed(1)+" µs / pixel");
+ text("mask",mode==="mask"?"Mint · SE mask":"SE mask");text("label",mode==="label"?"Amber · Reference":"Reference");
+}
+function display(){
+ const r=region(),s=steps()[pos],q=s.report;
+ picture();
+ text("step","Step 0"+(pos+1)+"  /  "+(pos?"SE acquired":"BSE acquired"));
+ text("method",pos?"SE forest":"BSE ridge");
+ text("estimate",pct(q.fraction));$("fractionBar").style.width=pct(q.fraction);
+ text("cost",cost(q.cost_proxy));$("costBar").style.width=pct(q.cost_proxy/r.costs[1]);
+ text("costNote",(pos+1)+(pos?" views · BSE + SE":" view · BSE only"));
+ const ev=$("evidence"); ev.replaceChildren();
+ if(q.neighbors){
+  const row=make("div","");row.className="row";const signal=make("span","");signal.className="signal";
+  for(let i=0;i<q.neighbors;i++)signal.appendChild(make("i","")).className=i<q.hits?"on":"";
+  row.append(signal,make("b",q.hits+" / "+q.neighbors+" neighbors within "+data.tolerance+" pp"));
+  ev.append(row,make("small","Neighbor MAE "+pp(q.mae_pp)+" pp"+(q.gain_pp!=null?"   ·   Predicted SE gain "+pp(q.gain_pp)+" pp":"")));
+ }else ev.append(make("small","Fixed acquisition path · no reliability gate"));
+ text("actor",s.invalid?"Invalid output · fallback":s.inference_s!=null?"Model decision · "+s.inference_s.toFixed(2)+" s":"Policy decision");
+ $("decision").className="action "+s.action;text("action",action[s.action]);text("reason",s.reason);
+ const result=$("outcome");result.hidden=!revealed;result.replaceChildren();
+ if(revealed){
+  const error=100*Math.abs(q.fraction-r.reference),wrong=error>data.tolerance;
+  result.className="outcome"+(wrong&&s.action==="accept"?" wrong":"");
+  result.append(make("h3",s.action==="abstain"?"Abstained · excluded from MAE":wrong?"Wrong stop":"Within tolerance"),
+    make("p","Reference "+pct(r.reference)+" · Error "+pp(error)+" pp"+(pos?" · IoU "+r.iou.toFixed(3):"")));
+ }
+ $("prev").disabled=!pos&&!revealed;
+ text("next",revealed?"Restart replay ↺":s.action==="acquire"?"View SE acquisition →":"Reveal reference →");
+ text("explain","Hits count similar cross-fitted training regions, not calibrated probabilities. Gain predicts the drop in absolute error after SE. Cost sums dwell in microseconds × crop pixels, excluding inference. Times refer to recorded model calls. The SE mask is mint and the reference is amber. Source run "+data.policies[policy()].run);
+}
+function reset(){pos=0;view=0;mode="raw";revealed=false;draw()}
+$("next").onclick=()=>{
+ if(revealed)return reset();
+ if(steps()[pos].action==="acquire"){pos++;view=pos;mode="raw"}
+ else{revealed=true;view=pos;mode="label"}
+ display();
+};
+$("prev").onclick=()=>{if(revealed)revealed=false;else pos=0;view=pos;mode="raw";display()};
+for(const [i,id] of ["bse","se"].entries())$(id).onclick=()=>{view=i;mode="raw";picture()};
+for(const id of ["raw","label","mask"])$(id).onclick=()=>{mode=id;picture()};
+function zoom(){const on=$("stage").classList.toggle("zoom");text("zoom",on?"1×":"2×")}
+$("zoom").onclick=zoom;$("stage").onclick=zoom;
+$("stage").onpointermove=e=>{const box=$("stage").getBoundingClientRect();$("stage").style.transformOrigin=(e.clientX-box.left)+"px "+(e.clientY-box.top)+"px"};
+function table(id,headers,rows){
+ const t=document.createElement("table"),head=t.createTHead().insertRow(),body=t.createTBody();
+ for(const h of headers)head.append(make("th",h));
+ for(const values of rows){const r=body.insertRow();for(const v of values)r.insertCell().textContent=v}
+ $(id).replaceChildren(t);
+}
+function compare(){
+ const r=region();$("pair").replaceChildren();
+ pair.forEach((name,i)=>{
+  const card=make("div","");card.className="compare card";
+  const select=make("select","");select.setAttribute("aria-label","Policy "+(i+1));options(select,names,name);
+  select.onchange=()=>{pair[i]=select.value;compare()};
+  const path=r.episodes[name],last=path.at(-1),q=last.report;
+  card.append(select,make("h2",action[last.action]),make("small",path.map(s=>s.report.view.toUpperCase().replace("_"," ")).join(" → ")+"  ·  "+cost(q.cost_proxy)),
+    make("p",pct(q.fraction)+" estimate   ·   "+pp(100*Math.abs(q.fraction-r.reference))+" pp error"),
+    make("small",last.reason));
+  const button=make("button","Replay this policy →");button.style.display="block";button.style.marginTop="15px";
+  button.onclick=()=>{$("policy").value=name;page="replay";reset()};card.append(button);$("pair").append(card);
+ });
+ table("totals",["Policy","SE buys","Accepted","Wrong / all","Wrong / accepted","MAE (pp)","Mean cost"],names.map(n=>{
+  const s=data.policies[n].stats;
+  return [n,s.upgrades,s.accepted+"/"+s.n_rois,s.wrong+"/"+s.n_rois,s.accepted?s.wrong+"/"+s.accepted:"—",pp(s.mae_pp),cost(s.cost_proxy)]
+ }));
+}
+const all=[...data.history,...names.map(n=>({version:"0.5",experiment:"Adaptive & controls",policy:n,...data.policies[n]}))];
+const scopes=["All specimens",...new Set(Object.values(data.regions).map(r=>r.specimen))];
+options($("scope"),scopes);let csvRows=[];
+function historyTable(){
+ const scope=$("scope").value,headers=["Policy","Version","Experiment","Coverage","MAE (pp)","IoU","Wrong / all","Wrong / accepted","Mean cost"];
+ const rows=[],sources=new Set();csvRows=[["Scope",...headers,"Source run"]];
+ for(const item of all){
+  const s=scope===scopes[0]?item.stats:item.stats.per_specimen.find(a=>a.specimen===scope);
+  if(!s||($("coverage").selectedIndex&&s.coverage<1))continue;
+  const row=[item.policy.replaceAll("_"," "),"v"+item.version,item.experiment,pct(s.coverage),pp(s.mae_pp),s.iou==null?"—":s.iou.toFixed(3),pct(s.wrong_stop_fraction_of_all),pct(s.wrong_stop_fraction_of_accepted),cost(s.cost_proxy)];
+  rows.push(row);csvRows.push([scope,...row,item.run]);sources.add(item.run);
+ }
+ table("results",headers,rows);text("runs",rows.length+" policy results · "+sources.size+" saved runs · Export includes source directories. Batch random comparator uses seed 17.");
+}
+$("scope").onchange=$("coverage").onchange=historyTable;
+$("download").onclick=()=>{
+ const csv=csvRows.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\r\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff",csv],{type:"text/csv"}));a.download="sem-stop-"+$("scope").value+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+};
+function draw(){
+ for(const b of document.querySelectorAll("[data-page]")){
+  $(b.dataset.page).hidden=b.dataset.page!==page;b.setAttribute("aria-pressed",String(b.dataset.page===page))
+ }
+ $("cases").hidden=page!=="replay"||$("cases").children.length===1;
+ $("policyBox").hidden=page!=="replay";$("roiBox").hidden=page==="history";
+ const info={
+  replay:["Acquisition replay","Recorded decisions · "+ids.length+" regions across "+(scopes.length-1)+" specimens","Select a region and step through its recorded decisions. The estimate follows the latest acquisition, even when reviewing an earlier image."],
+  compare:["Policy comparison","Completed decisions · Reference "+pct(region().reference),"Errors for rejected estimates are shown for diagnosis. Only accepted estimates contribute to MAE. Wrong stops exceed "+data.tolerance+" percentage points."],
+  history:["Experiment results","Specimen-held-out evaluation · "+(new Set(all.map(a=>a.version))).size+" checkpoints","Exploratory comparisons on reused specimens. Check coverage before comparing conditional errors. Empty folds are excluded from conditional means. Cost is a dwell proxy, not physical time or dose."]}[page];
+ text("title",info[0]);text("subtitle",info[1]);text("note",info[2]);
+ if(page==="replay")display();else if(page==="compare")compare();else historyTable();
+}
+for(const b of document.querySelectorAll("[data-page]"))b.onclick=()=>{page=b.dataset.page;draw()};
+$("roi").onchange=$("policy").onchange=reset;
+draw();
+</script></body></html>

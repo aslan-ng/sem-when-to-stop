@@ -1,6 +1,28 @@
 # SEM-STOP: Confidence-Aware Agentic Decision-Making for Autonomous Microscopy
 An agentic AI framework for adaptive SEM image acquisition, uncertainty-aware measurement, and autonomous stopping decisions using local multimodal language models.
 
+## Explore the offline replay
+
+The [v0.6.0 demo guide](docs/demo.md) walks through a successful acquisition,
+a wrong stop and a paid abstention. The standalone HTML includes registered
+images, model explanations, segmentation overlays and a comparison of saved
+experiments. It runs locally without a server or network connection.
+
+After setup and data preparation, build from your saved v0.5.0 runs.
+
+```sh
+# On a fresh checkout, generate CPU traces first
+python experiments/run_stopping.py
+# With existing runs you can start here
+python scripts/build_demo.py
+open results/sem-stop-v0.6.0.html
+```
+
+On other platforms, open the HTML file in a browser. To include Qwen,
+run the [local model experiments](#run-adaptive-stopping) before building.
+The builder discovers previous summaries under `results/` and never calls
+Ollama. Generated results and the HTML file stay outside Git.
+
 ## Set up the project
 
 This repository evaluates when to accept an estimate of eutectic-carbide area
