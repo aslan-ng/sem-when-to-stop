@@ -15,6 +15,7 @@ def compare(paths: list[Path]) -> tuple[str, dict]:
     for path in paths:
         settings = json.loads((path / "settings.json").read_text())
         model = settings.pop("model")
+        settings.pop("study", None)
         if previous is not None and settings != previous:
             raise ValueError("Incompatible experiment settings")
         previous = settings
@@ -24,8 +25,8 @@ def compare(paths: list[Path]) -> tuple[str, dict]:
         for name, s in stats.items():
             if "/" in name:
                 continue
-            if name in ("numeric", "vision"):
-                title = f"{model.split(':')[-1].upper()} {name}"
+            if name.endswith(("numeric", "vision")):
+                title = f"{model.split(':')[-1].upper()} {name.replace('_', ' ')}"
             elif name.startswith("gain_"):
                 title = f"Gain > {name.split('_')[-1]} pp"
             else:
@@ -74,7 +75,13 @@ def compare(paths: list[Path]) -> tuple[str, dict]:
 def plot(source: str, records: dict, output: Path) -> None:
     import matplotlib.pyplot as plt
 
-    fig, axes = plt.subplots(1, 3, figsize=(11, 5), layout="constrained", sharey=True)
+    fig, axes = plt.subplots(
+        1,
+        3,
+        figsize=(12, max(5, len(records) * 0.49)),
+        layout="constrained",
+        sharey=True,
+    )
     fig.suptitle(
         f"{source.upper()}   /   Selective stopping across three specimens",
         weight="bold",

@@ -3,19 +3,19 @@ An agentic AI framework for adaptive SEM image acquisition, uncertainty-aware me
 
 ## Explore the offline replay
 
-The [v0.6.0 demo guide](docs/demo.md) walks through a successful acquisition,
+The [demo guide](docs/demo.md) walks through a successful acquisition,
 a wrong stop and a paid abstention. The standalone HTML includes registered
 images, model explanations, segmentation overlays and a comparison of saved
 experiments. It runs locally without a server or network connection.
 
-After setup and data preparation, build from your saved v0.5.0 runs.
+After setup and data preparation, build from your saved v0.5.0 or v0.7.0 runs.
 
 ```sh
 # On a fresh checkout, generate CPU traces first
 python experiments/run_stopping.py
 # With existing runs you can start here
 python scripts/build_demo.py
-open results/sem-stop-v0.6.0.html
+open results/sem-stop-v0.7.0.html
 ```
 
 On other platforms, open the HTML file in a browser. To include Qwen,
@@ -83,6 +83,24 @@ All routes use [the same selection](data/selection.csv), verify workbook
 metadata, image dimensions, palette and shared masks, then prepare common
 1024 × 1024 center crops in `data/processed/`. There are 12 regions, four
 registered views per region and three specimens. See the [data guide](data/README.md).
+
+## Audit agent tools and decision consistency
+
+The [v0.7.0 comparison](docs/decision-consistency.md) separates Qwen's
+tool requests, structured decisions, purchases and Python acceptance gates.
+Run both models sequentially with the same Ollama setup used below.
+
+```sh
+python experiments/run_stopping.py --consistency --model qwen3.5:4b
+python experiments/run_stopping.py --consistency --model qwen3.5:9b
+python scripts/audit_tools.py
+```
+
+The audit finds completed local Qwen runs by default. Pass one or more
+run directories to restrict it, or use `--output results/tool-audit.json`
+with an unused filename. To compare original and revised policies, pass
+the v0.5.0 and v0.7.0 run directories together to `scripts/report_stopping.py`.
+Build the replay after running the comparisons to inspect individual calls.
 
 ## Run adaptive stopping
 

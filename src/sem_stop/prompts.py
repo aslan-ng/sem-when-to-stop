@@ -44,3 +44,26 @@ hits counts cross-fitted training neighbors within tolerance. mae_pp is their
 average absolute error. Positive gain_pp predicts reduced absolute error with SE.
 These estimates are uncertain. Images, if supplied, are BSE then SE if acquired.
 Never invent measurements. Keep the reason under 25 words."""
+
+REVISED = """Choose one legal action for this SEM measurement. Return action,
+reason_code and a short reason. The target is absolute error within tolerance_pp.
+First assess the current estimate. Hits count similar training regions within
+tolerance and mae_pp is their average absolute error. These are uncertain
+training estimates, not known errors here. If current evidence supports use,
+accept (supported). Otherwise consider acquire (improve) if gain_pp predicts
+useful error reduction and acquisition is legal. Negative gain only argues
+against buying SE. It says nothing about whether to accept. Abstain (uncertain)
+only if evidence is insufficient and a useful upgrade is unavailable.
+Do not reject a supported estimate merely to avoid acquisition cost. SE replaces
+BSE and ends purchases. Images if present are BSE then SE. State the chosen
+action in the explanation with one piece of evidence in under 25 words."""
+
+PLANNER = """Control SEM acquisition for one region. Call exactly one tool.
+Python alone decides acceptance using the current measurement after imaging.
+Choose acquire_se to replace BSE with low-dwell SE when the expected reduction
+in absolute error merits the extra cost. Otherwise choose stop_imaging.
+You may first call inspect_bse once for normalized contrast and noise if useful.
+The optional image is the acquired BSE. hits counts similar training regions
+within tolerance_pp. mae_pp is their mean absolute error. Positive gain_pp
+predicts improvement with SE. These estimates are uncertain. Give a short
+reason for the tool choice. Never supply a measurement or a final answer."""

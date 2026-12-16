@@ -13,6 +13,7 @@ from PIL import Image
 from reliable_sem.core import Dataset, Replay, iou
 
 from .stopping import LOW, SE, Estimators
+from .tool_audit import audit
 
 
 def png(pixels: np.ndarray, color: tuple[int, int, int] | None = None) -> str:
@@ -36,7 +37,7 @@ def history(root: Path) -> list[dict]:
     ):
         folder = path.parent
         name = folder.name
-        if name.startswith(("hcci-v0.5", "hcci-candidate")):
+        if name.startswith(("hcci-v0.5", "hcci-v0.7", "hcci-candidate")):
             continue
         doc = json.loads(path.read_text())
         if doc.get("synthetic_demo"):
@@ -138,6 +139,7 @@ def verify_steps(steps: list, region: dict, row: dict) -> None:
 def add_run(path: Path, regions: dict, policies: dict, config: dict) -> None:
     settings = json.loads((path / "settings.json").read_text())
     model = settings.pop("model")
+    study = settings.pop("study", None)
     if settings != config:
         raise ValueError(f"Incompatible run settings in {path}")
     summary = json.loads((path / "summary.json").read_text())
@@ -150,20 +152,28 @@ def add_run(path: Path, regions: dict, policies: dict, config: dict) -> None:
             if key in traces:
                 raise ValueError("Duplicate trace")
             traces[key] = episode["steps"]
+    counts = audit(path) if study else {}
     for name, stats in summary.items():
         if "/" in name:
             continue
-        if name in ("numeric", "vision"):
-            title = f"Qwen {model.split(':')[-1].upper()} · {name.title()}"
+        if name.endswith(("numeric", "vision")):
+            title = f"Qwen {model.split(':')[-1].upper()} · {name.replace('_', ' ').title()}"
         elif name.startswith("gain_"):
             title = f"Gain > {name[5:]} pp"
         else:
             title = {"always_bse": "BSE only", "always_se": "Always SE"}[name]
         if title in policies:
-            if stats != policies[title]["stats"] or name in ("numeric", "vision"):
+            if stats != policies[title]["stats"] or name.endswith(
+                ("numeric", "vision")
+            ):
                 raise ValueError(f"Conflicting runs for {title}")
             continue
-        policies[title] = {"stats": stats, "run": path.name}
+        policies[title] = {
+            "stats": stats,
+            "run": path.name,
+            "version": "0.7" if study else "0.5",
+            "audit": counts.get(name),
+        }
         for roi, region in regions.items():
             if name.startswith("always_"):
                 # Fixed paths come from CSV, with no invented neighbor scores.
@@ -192,11 +202,11 @@ def collect(data: Path, root: Path, runs: list[Path] | None = None) -> dict:
     if not runs:
         latest = {}
         for path in sorted(
-            root.glob(f"{source}-v0.5.0-*/summary.json"),
+            root.glob(f"{source}-v0.[57].0-*/summary.json"),
             key=lambda p: p.stat().st_mtime,
         ):
             model = json.loads((path.parent / "settings.json").read_text())["model"]
-            latest[model] = path.parent
+            latest[path.parent.name.split("-")[1], model] = path.parent
         runs = list(latest.values())
     if not runs:
         raise ValueError(
@@ -204,6 +214,7 @@ def collect(data: Path, root: Path, runs: list[Path] | None = None) -> dict:
         )
     config = json.loads((runs[0] / "settings.json").read_text())
     config.pop("model")
+    config.pop("study", None)
     if config["source"] != source:
         raise ValueError("Dataset and experiment source differ")
     regions = reconstruct(ds, config)

@@ -1,4 +1,4 @@
-# SEM-STOP offline replay · v0.6.0
+# SEM-STOP offline replay · v0.7.0
 
 The dashboard replays saved decisions. Its reference annotations and scores
 are evaluator data. The HTML contains them locally so it can work offline.
@@ -20,11 +20,11 @@ python experiments/run_stopping.py --model qwen3.5:9b
 
 # Generate the standalone HTML and open it on macOS
 python scripts/build_demo.py
-open results/sem-stop-v0.6.0.html
+open results/sem-stop-v0.7.0.html
 ```
 
 The builder discovers the most recently modified completed summary for each
-model and CPU under `results/`. Use `--runs CPU_DIR MODEL_DIR ...` to pin
+version and model, including CPU runs, under `results/`. Use `--runs CPU_DIR MODEL_DIR ...` to pin
 specific stopping runs, `--data` and `--results` for other directories, and
 `--output results/another-demo.html` for a new file. Existing output files
 are protected. No images or result directories are needed to view the built
@@ -38,7 +38,15 @@ per-pixel predictions were not archived. Use the original scientific
 environment for reproducibility. The [source data and attribution](../data/README.md)
 cover the registered crops and approximate annotations.
 
-The CPU-only path has five replay policies. The two Qwen runs add four.
+The CPU-only path has five replay policies. The original two Qwen runs add four.
+The [v0.7.0 runs](decision-consistency.md) add eight more. Run the Qwen
+commands above again with `--consistency` before building to include them.
+Choose a Hybrid policy to see which tools were actually called and the
+separate Python gate decision. Revised policies show the JSON reason code.
+Model explanations are recorded verbatim and may contradict the action.
+Select **Tool audit · 4B** for a recorded diagnostic request and SE purchase.
+**Compare policies** also reports tool totals across regions. The flag counts
+literal mentions of “stop imaging” on purchase requests, for human review.
 Older experiment tables appear only when those local summaries exist.
 For overlapping historical entries, the latest modified summary wins.
 The version 0.3 table uses two upgrades per specimen and seed 17 for

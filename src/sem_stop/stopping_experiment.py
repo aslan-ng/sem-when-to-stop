@@ -54,7 +54,11 @@ def fold(
         policies[f"gain_{cutoff}"] = lambda report, images, c=cutoff: rule(
             report, config["min_hits"], c
         )
-    if config["model"]:
+    if config.get("study") == "consistency":
+        from .consistency import policies as study_policies
+
+        policies.update(study_policies(config))
+    elif config["model"]:
         for vision in (False, True):
             policies["vision" if vision else "numeric"] = partial(
                 choose, model=config["model"], vision=vision, options=config["options"]
@@ -160,7 +164,8 @@ def run(data: Path, results: Path, config: dict) -> Path:
     ds = Dataset(data)
     source = "synthetic" if ds.synthetic else "hcci"
     model = config["model"] or "cpu"
-    path = results / f"{source}-v0.5.0-{model.replace(':', '-')}-{uuid4().hex[:8]}"
+    version = "v0.7.0" if config.get("study") == "consistency" else "v0.5.0"
+    path = results / f"{source}-{version}-{model.replace(':', '-')}-{uuid4().hex[:8]}"
     path.mkdir(parents=True)
     print(path, flush=True)
     (path / "settings.json").write_text(

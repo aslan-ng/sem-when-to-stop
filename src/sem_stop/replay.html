@@ -43,13 +43,17 @@ footer{border-top:1px solid #d6e1de;margin:12px auto;padding:14px 0 25px}a{color
 <div class="metrics"><div><div class="cap">Carbide fraction</div><div id="estimate" class="big"></div><div class="bar"><i id="fractionBar"></i></div><small>Estimated area share</small></div>
 <div><div class="cap">Proxy cost</div><div class="big" id="cost"></div><div class="bar"><i style="background:#537ba1" id="costBar"></i></div><small id="costNote"></small></div></div>
 <hr><div id="evidence"></div>
-<div id="decision" class="action"><div class="cap" id="actor"></div><h2 id="action"></h2><p id="reason"></p></div>
+<div id="decision" class="action"><div class="cap" id="actor"></div><h2 id="action"></h2><p id="reason"></p><div id="calls"></div></div>
 <div class="outcome" id="outcome" hidden></div>
 <div class="row controls"><button id="prev">← Back</button><button class="primary" id="next"></button></div>
 <details><summary class="note">How to read the evidence</summary><p class="note" id="explain"></p></details>
 </div>
 </section>
-<section id="compare" hidden><div class="pair" id="pair"></div><div class="card"><div class="pad"><h2>All regions</h2><p class="note">Each policy starts with low-dwell BSE. Cost includes purchases followed by abstention.</p></div><div class="table" id="totals"></div></div></section>
+<section id="compare" hidden><div class="pair" id="pair"></div>
+<div class="card" id="auditCard" style="margin-bottom:16px">
+<div class="pad"><h2>Hybrid tool use</h2>
+<p class="note">Executed Qwen calls across all regions. Python supplies BSE automatically and applies the acceptance gate after imaging. Flags mark SE purchases with “stop imaging” in the reason.</p></div>
+<div class="table" id="auditTable"></div></div><div class="card"><div class="pad"><h2>All regions</h2><p class="note">Each policy starts with low-dwell BSE. Cost includes purchases followed by abstention.</p></div><div class="table" id="totals"></div></div></section>
 <section id="history" hidden><div class="card"><div class="row pad"><label>Scope<select id="scope"></select></label><label>Coverage<select id="coverage"><option>All policies</option><option>Full coverage only</option></select></label><button id="download" class="right">Export CSV</button></div><div class="table" id="results"></div></div><p class="note pad" id="runs"></p></section>
 <p class="note" style="margin-top:15px" id="note"></p>
 </main>
@@ -70,13 +74,14 @@ let page="replay", pos=0, view=0, mode="raw", revealed=false;
 let pair=["Qwen 4B · Vision","Gain > 0 pp"].map((v,i)=>names.includes(v)?v:names[i]);
 options($("roi"),ids,"Q980_0h_WC_Overview_Nital");
 options($("policy"),names,names.includes("Qwen 4B · Vision")?"Qwen 4B · Vision":"Gain > 0 pp");
-text("source",data.source.toUpperCase()+"  /  OFFLINE  ·  0.6.0");
+text("source",data.source.toUpperCase()+"  /  OFFLINE  ·  0.7.0");
 $("credit").hidden=data.source==="synthetic";
 const examples=[
  ["Overview · vision","Q980_0h_WC_Overview_Nital","Qwen 4B · Vision"],
  ["Detail · vision","Q980_0h_WC_Detail_Nital","Qwen 4B · Vision"],
  ["AsCast · gain rule","AsCast_Detail_Nital","Gain > 0 pp"],
- ["Overview · gain rule","Q980_0h_WC_Overview_Nital","Gain > 0 pp"]
+ ["Overview · gain rule","Q980_0h_WC_Overview_Nital","Gain > 0 pp"],
+ ["Tool audit · 4B","AsCast_Detail_Nital","Qwen 4B · Hybrid Vision"]
 ];
 for(const [title,roi,name] of examples){
  if(!ids.includes(roi)||!names.includes(name))continue;
@@ -114,7 +119,20 @@ function display(){
   row.append(signal,make("b",q.hits+" / "+q.neighbors+" neighbors within "+data.tolerance+" pp"));
   ev.append(row,make("small","Neighbor MAE "+pp(q.mae_pp)+" pp"+(q.gain_pp!=null?"   ·   Predicted SE gain "+pp(q.gain_pp)+" pp":"")));
  }else ev.append(make("small","Fixed acquisition path · no reliability gate"));
- text("actor",s.invalid?"Invalid output · fallback":s.inference_s!=null?"Model decision · "+s.inference_s.toFixed(2)+" s":"Policy decision");
+ const actor={model_json:"Qwen · structured decision",model_tool:"Qwen · tool request",python_gate:"Python · acceptance gate"};
+ text("actor",actor[s.actor]??(s.invalid?"Invalid output · fallback":s.inference_s!=null?"Model decision · "+s.inference_s.toFixed(2)+" s":"Policy decision"));
+ const calls=$("calls");calls.replaceChildren();
+ for(const ev of s.events||[]){
+  const line=make("p","");line.className="compact";
+  const label=ev.executed||(ev.offered.length?"Rejected request":"JSON · "+(s.reason_code||"invalid"));
+  line.append(make("b",label+" · "+ev.inference_s.toFixed(2)+" s"));
+  const reason=ev.calls?.[0]?.function?.arguments?.reason;
+  if(reason&&reason!==s.reason)line.append(make("span"," — "+reason));
+  if(ev.result)line.append(make("span"," · noise "+ev.result.noise.toFixed(3)+" · contrast "+ev.result.contrast.toFixed(3)));
+  if(ev.executed==="acquire_se"&&reason?.toLowerCase().includes("stop imaging"))line.append(make("b"," · Review: reason mentions stopping"));
+  if(s.mismatch)line.append(make("b"," · code conflicts with action"));
+  calls.append(line);
+ }
  $("decision").className="action "+s.action;text("action",action[s.action]);text("reason",s.reason);
  const result=$("outcome");result.hidden=!revealed;result.replaceChildren();
  if(revealed){
@@ -125,7 +143,7 @@ function display(){
  }
  $("prev").disabled=!pos&&!revealed;
  text("next",revealed?"Restart replay ↺":s.action==="acquire"?"View SE acquisition →":"Reveal reference →");
- text("explain","Hits count similar cross-fitted training regions, not calibrated probabilities. Gain predicts the drop in absolute error after SE. Cost sums dwell in microseconds × crop pixels, excluding inference. Times refer to recorded model calls. The SE mask is mint and the reference is amber. Source run "+data.policies[policy()].run);
+ text("explain","Hits count similar cross-fitted training regions, not calibrated probabilities. Gain predicts the drop in absolute error after SE. Cost sums dwell in microseconds × crop pixels, excluding inference. Times refer to recorded model calls. Model reasons may conflict with the executed action. The SE mask is mint and the reference is amber. Source run "+data.policies[policy()].run);
 }
 function reset(){pos=0;view=0;mode="raw";revealed=false;draw()}
 $("next").onclick=()=>{
@@ -159,6 +177,12 @@ function compare(){
   const button=make("button","Replay this policy →");button.style.display="block";button.style.marginTop="15px";
   button.onclick=()=>{$("policy").value=name;page="replay";reset()};card.append(button);$("pair").append(card);
  });
+ const hybrids=names.filter(n=>n.includes("Hybrid")&&data.policies[n].audit);
+ $("auditCard").hidden=!hybrids.length;
+ table("auditTable",["Policy","Model requests","inspect_bse","acquire_se","stop_imaging","Fallbacks","Flags"],hybrids.map(n=>{
+   const c=data.policies[n].audit;
+   return [n,c.model_requests,...["executed.inspect_bse","executed.acquire_se","executed.stop_imaging","fallback.abstain","review.acquire_mentions_stop"].map(key=>c[key]||0)]
+ }));
  table("totals",["Policy","SE buys","Accepted","Wrong / all","Wrong / accepted","MAE (pp)","Mean cost"],names.map(n=>{
   const s=data.policies[n].stats;
   return [n,s.upgrades,s.accepted+"/"+s.n_rois,s.wrong+"/"+s.n_rois,s.accepted?s.wrong+"/"+s.accepted:"—",pp(s.mae_pp),cost(s.cost_proxy)]
