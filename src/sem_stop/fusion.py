@@ -98,13 +98,7 @@ def fit_measurements(
             inner[val] = np.clip(
                 regression(x[~val], y[~val], penalty).predict(x[val]), 0, 1
             )
-        forest = RandomForestClassifier(
-            n_estimators=params["trees"],
-            max_depth=params["depth"],
-            min_samples_leaf=params["min_leaf"],
-            random_state=params["seed"],
-            n_jobs=4,
-        )
+        forest = pixel_classifier(params)
         forest.fit(
             np.column_stack([np.concatenate(samples[v]) for v in views]),
             np.concatenate(targets),
@@ -113,3 +107,13 @@ def fit_measurements(
             forest, regression(x, y, penalty), float(100 * np.abs(inner - y).mean())
         )
     return float(y.mean()), models
+
+
+def pixel_classifier(params: dict) -> RandomForestClassifier:
+    return RandomForestClassifier(
+        n_estimators=params["trees"],
+        max_depth=params["depth"],
+        min_samples_leaf=params["min_leaf"],
+        random_state=params["seed"],
+        n_jobs=4,
+    )

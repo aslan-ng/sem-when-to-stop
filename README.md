@@ -9,6 +9,11 @@ fraction, acquire another recorded view or abstain. It includes the official
 a deterministic stopping rule and a local Qwen agent. The scientific tools and
 controls run on CPU without Ollama.
 
+**v0.5.0 experiment.** [Adaptive stopping](docs/stopping.md) tests whether
+cross-fitted evidence or local Qwen decisions can identify reliable BSE
+measurements, choose low-dwell SE or abstain. Compare coverage and wrong
+stops alongside conditional MAE.
+
 **v0.4.0 experiment.** [Low-dwell detector fusion](docs/fusion.md) reduced
 fraction MAE from 14.26 pp for the training mean to 11.83 pp for paired
 BSE–SE ridge regression. A secondary SE-only forest reached 10.27 pp.
@@ -56,6 +61,30 @@ All routes use [the same selection](data/selection.csv), verify workbook
 metadata, image dimensions, palette and shared masks, then prepare common
 1024 × 1024 center crops in `data/processed/`. There are 12 regions, four
 registered views per region and three specimens. See the [data guide](data/README.md).
+
+## Run adaptive stopping
+
+After data preparation, run the deterministic rules on CPU. Each optional
+Ollama command runs both numeric and visual decisions with one local model.
+Run them sequentially with the `agents` extra installed.
+
+```sh
+python experiments/run_stopping.py
+python experiments/run_stopping.py --model qwen3.5:4b
+python experiments/run_stopping.py --model qwen3.5:9b
+```
+
+Pass one or more printed run directories to the comparison utility.
+Replace the example directory names below with actual paths. Plotting
+requires the `plots` extra and an unused output path.
+
+```sh
+python scripts/report_stopping.py CPU_RUN RUN_4B RUN_9B --plot results/stopping.png
+```
+
+The [stopping protocol and results](docs/stopping.md) describe the controls.
+The experiment combines settings from `configs/fusion.yaml`,
+`configs/stopping.yaml` and the model options in `configs/agents.yaml`.
 
 ## Run low-dwell fusion and direct regression
 

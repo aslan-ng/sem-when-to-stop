@@ -34,3 +34,13 @@ of the fine residual. contrast is normalized intensity standard deviation.
 gain_pp is a noisy cross-fitted training estimate of error reduction in
 percentage points. Negative values predict harm. Images, if present, follow
 the same order as the reports. Give a short evidence-based reason."""
+
+STOP = """Decide one SEM region. Return JSON action and a short reason.
+Choose from legal. Accept reports the current fraction. Abstain rejects it.
+Acquire buys one low-dwell SE image, replacing the BSE ridge estimate with
+an SE forest mask fraction. No further purchase is possible. Minimize errors
+above tolerance while maintaining useful coverage and limiting extra cost.
+hits counts cross-fitted training neighbors within tolerance. mae_pp is their
+average absolute error. Positive gain_pp predicts reduced absolute error with SE.
+These estimates are uncertain. Images, if supplied, are BSE then SE if acquired.
+Never invent measurements. Keep the reason under 25 words."""
