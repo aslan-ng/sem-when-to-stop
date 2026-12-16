@@ -1,12 +1,13 @@
 # SEM-STOP: Confidence-Aware Agentic Decision-Making for Autonomous Microscopy
 An agentic AI framework for adaptive SEM image acquisition, uncertainty-aware measurement, and autonomous stopping decisions using local multimodal language models.
 
-## Phase 1 · Reproduce the challenge controls
+## Set up the project
 
 This repository evaluates when to accept an estimate of eutectic-carbide area
-fraction, acquire another recorded view or abstain. The current implementation
-runs the [Know When to Stop challenge](https://github.com/DL4EM/michack3-reliable-sem)
-controls on CPU. Ollama and smolagents are deferred to later phases.
+fraction, acquire another recorded view or abstain. It includes the official
+[Know When to Stop controls](https://github.com/DL4EM/michack3-reliable-sem),
+a deterministic stopping rule and a local Qwen agent. The scientific tools and
+controls run on CPU without Ollama.
 
 ### Install
 
@@ -17,10 +18,11 @@ machine. To create it on another machine with pyenv and pyenv-virtualenv, run
 An activated standard virtual environment also works.
 
 ```sh
-python -m pip install -e '.[dev]'
+python -m pip install -e '.[agents,dev]'
 ```
 
-Use `python -m pip install -e .` if you do not need pytest.
+Use `python -m pip install -e .` for just the CPU controls and scientific
+tools. The optional `agents` extra adds smolagents and `dev` adds pytest.
 
 ### Prepare the public HCCI data
 
@@ -43,7 +45,7 @@ metadata, image dimensions, palette and shared masks, then prepare common
 1024 × 1024 center crops in `data/processed/`. There are 12 regions, four
 registered views per region and three specimens. See the [data guide](data/README.md).
 
-### Run and verify
+## Run and verify the official controls
 
 ```sh
 python experiments/run_baselines.py
@@ -95,6 +97,80 @@ The gate ranks four low-dwell observations together per held-out specimen.
 Each upgrade pays for low and high BSE. Costs are dwell-based replay proxies.
 The small number of specimens and approximate annotations limit generalization.
 See the [evaluation protocol](docs/evaluation.md) before comparing new policies.
+
+## Run the sequential policies
+
+The first command needs only the CPU dependencies. For the others, start
+Ollama locally on port 11434 and confirm the two installed tags with
+`ollama list`. Run one command at a time. The launcher asks Ollama to unload
+the selected model on exit. It never pulls models.
+
+```sh
+python experiments/run_agents.py
+python experiments/run_agents.py --model qwen3.5:4b
+python experiments/run_agents.py --model qwen3.5:4b --vision
+python experiments/run_agents.py --model qwen3.5:9b
+python experiments/run_agents.py --model qwen3.5:9b --vision
+```
+
+Pass `--data data/demo` for a synthetic trial. Use `--config` to provide
+an alternative to [agents.yaml](configs/agents.yaml). The default per-region
+budget pays for low BSE plus up to 10.5 additional µs per pixel. This allows
+low SE and one high-dwell view. Compare **actual costs** with the starter
+batch policies, whose upgrade limit applies across four regions.
+
+Each region starts a fresh episode. Python automatically measures every
+acquired view. The single smolagents ToolCallingAgent sees a numerical
+report and three actions. Vision adds only the acquired grayscale PNGs
+in acquisition order. The same prompt, scientific tools, budget and
+model options apply. See [SEM tools and decisions](docs/sem-tools.md).
+
+Each run writes `run.json`, `roi_results.csv`, `traces.jsonl` and
+`summary.json` under a unique directory. Only a finished run has a
+summary. The CSV records actual acquisition order and count, method, reason,
+instability, error, proxy cost and local inference seconds. An abstention
+keeps its cost and has no accepted prediction or error. Traces record
+measurement reports, tool requests, errors and the views sent to Ollama.
+Keep traces and scored files separate from agent inputs.
+
+### Plot the comparison
+
+Install the optional plotting extra with `python -m pip install -e '.[plots]'`.
+Pass directories that contain completed `summary.json` files. For example,
+replace the sample run names below with those printed by the launchers.
+
+```sh
+python scripts/plot_comparison.py results/BASELINE_RUN/otsu \
+  results/DETERMINISTIC_RUN results/NUMERIC_RUN results/VISION_RUN \
+  --output results/comparison.png
+```
+
+Choose one baseline method and one run per policy. The script refuses to
+overwrite an existing PNG. For a fair modality comparison, use the same
+model, data, configuration and prompts. The chart reports actual spending
+and accepted coverage alongside error.
+
+### First public-data comparison
+
+One run per configuration on the same 12 public regions with the settings
+in `configs/agents.yaml` produced the following results. Mean cost is in
+millions of dwell microseconds × pixels. Wrong stops count accepted errors
+above 5 pp. No agent exhausted its step limit without a decision.
+
+| Sequential policy | Accepted | Wrong stops | Accepted MAE (pp) | Mean cost |
+| --- | ---: | ---: | ---: | ---: |
+| Deterministic | 1/12 | 1 | 51.05 | 10.42 |
+| Qwen 3.5 4B, numerical | 1/12 | 1 | 50.90 | 0.42 |
+| Qwen 3.5 4B, numerical + images | 4/12 | 2 | 21.45 | 10.38 |
+| Qwen 3.5 9B, numerical | 4/12 | 2 | 17.92 | 9.55 |
+| Qwen 3.5 9B, numerical + images | 3/12 | 1 | 2.81 | 11.17 |
+
+The 9B visual run accepted two AsCast regions, one Q980_9h_AC region
+and no Q980_0h_WC regions. Its 2.81 pp is the mean of the two nonempty
+fold errors (4.52 and 1.10 pp). It spent more than always acquiring
+high BSE. With so few accepted regions, changing which cases are accepted
+can shift the average sharply. These exploratory results do not establish
+a general advantage for images or either model size.
 
 ## Architecture and attribution
 

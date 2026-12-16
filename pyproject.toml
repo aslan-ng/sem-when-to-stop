@@ -18,6 +18,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+agents = ["smolagents>=1.26.1,<1.27"]
+plots = ["matplotlib>=3.7,<4"]
 dev = ["pytest>=7,<10"]
 
 [tool.setuptools.packages.find]
