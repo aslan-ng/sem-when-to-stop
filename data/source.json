@@ -1,0 +1,14 @@
+{
+  "record": "https://zenodo.org/records/21931379",
+  "doi": "10.5281/zenodo.21931379",
+  "version": "v1",
+  "archive": "HCCI Dataset .zip",
+  "url": "https://zenodo.org/api/records/21931379/files/HCCI%20Dataset%20.zip/content",
+  "archive_md5": "ecd4e3bf92ebdf75b201f2ebd1b3e7ee",
+  "archive_bytes": 4300445667,
+  "license": "CC-BY-4.0",
+  "checked": "2026-11-25",
+  "authors": ["Björn-Ivo Bachmann", "Marie Stiefel", "Martin Müller", "Frank Thomas Mücklich"],
+  "selection": "Helios NanoLab; voltage 10000 V; SE/BSE; low/high dwell; all 12 regions",
+  "integrity": "Full local archive: published MD5. Partial remote ZIP: ZIP CRC per member plus locally recorded SHA256; partial retrieval cannot verify whole-archive MD5."
+}

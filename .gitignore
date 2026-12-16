@@ -226,3 +226,17 @@ __marimo__/
 
 # Data files
 data/HCCI Dataset/
+# Local SEM assets and generated outputs
+.DS_Store
+/data/raw/
+/data/processed/
+/data/demo/
+/results/
+/models/
+/weights/
+*.safetensors
+*.gguf
+*.zip
+.env.*
+!.env.example
+credentials*.json

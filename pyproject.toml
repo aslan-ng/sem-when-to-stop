@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sem-stop"
+version = "0.1.0"
+description = "Confidence-aware acquisition decisions for the HCCI SEM replay challenge"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE", "LICENSE.upstream"]
+dependencies = [
+    "numpy>=1.24,<3",
+    "scipy>=1.10,<2",
+    "Pillow>=10,<13",
+    "openpyxl>=3.1,<4",
+    "PyYAML>=6,<7",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7,<10"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["reliable_sem", "sem_stop", "sem_stop.*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

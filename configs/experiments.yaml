@@ -1,0 +1,6 @@
+# Published public HCCI comparison, including the optional abstention arm.
+methods: [fitted, otsu]
+upgrade_fraction: 0.5
+tolerance_pp: 5.0
+seed: 17
+abstain: true
