@@ -1,0 +1,290 @@
+{
+  "track": "sem_cv",
+  "data": "real",
+  "settings": {
+    "seed": 17,
+    "tolerance_pp": 5.0,
+    "pixels_per_roi": 4096,
+    "local_std_window_px": 9,
+    "gaussian_sigmas_px": [
+      1.5,
+      6
+    ],
+    "gradient_sigma_px": 1.5,
+    "mask_threshold": 0.5,
+    "extra_trees": {
+      "n_estimators": 24,
+      "max_depth": 13,
+      "min_samples_leaf": 10,
+      "max_features": "sqrt"
+    },
+    "plans": {
+      "training_mean": {
+        "requests": [
+          "bse_low"
+        ],
+        "inputs": []
+      },
+      "bse_low": {
+        "requests": [
+          "bse_low"
+        ],
+        "inputs": [
+          "bse_low"
+        ]
+      },
+      "bse_low_then_high": {
+        "requests": [
+          "bse_low",
+          "bse_high"
+        ],
+        "inputs": [
+          "bse_high"
+        ]
+      },
+      "bse_low_plus_se_low": {
+        "requests": [
+          "bse_low",
+          "se_low"
+        ],
+        "inputs": [
+          "bse_low",
+          "se_low"
+        ]
+      }
+    }
+  },
+  "metrics": {
+    "bse_low": {
+      "n_rois": 12,
+      "per_specimen": [
+        {
+          "specimen": "AsCast",
+          "n_rois": 4,
+          "coverage": 1.0,
+          "mae_pp": 23.720120043498312,
+          "iou": 0.4663952287029663,
+          "wrong_stop_fraction_of_all": 1.0,
+          "wrong_stop_fraction_of_accepted": 1.0,
+          "cost_proxy": 419430.4
+        },
+        {
+          "specimen": "Q980_0h_WC",
+          "n_rois": 4,
+          "coverage": 1.0,
+          "mae_pp": 21.010567719117468,
+          "iou": 0.5994582063966531,
+          "wrong_stop_fraction_of_all": 1.0,
+          "wrong_stop_fraction_of_accepted": 1.0,
+          "cost_proxy": 419430.4
+        },
+        {
+          "specimen": "Q980_9h_AC",
+          "n_rois": 4,
+          "coverage": 1.0,
+          "mae_pp": 7.1239568407570735,
+          "iou": 0.5562738550320133,
+          "wrong_stop_fraction_of_all": 0.5,
+          "wrong_stop_fraction_of_accepted": 0.5,
+          "cost_proxy": 419430.4
+        }
+      ],
+      "coverage": 1.0,
+      "mae_pp": 17.284881534457618,
+      "iou": 0.5407090967105442,
+      "wrong_stop_fraction_of_all": 0.8333333333333334,
+      "wrong_stop_fraction_of_accepted": 0.8333333333333334,
+      "cost_proxy": 419430.4000000001,
+      "cost_us_per_px": 0.4000000000000001,
+      "uncertainty_indicator": 0.4242025168828187,
+      "bias_pp": -1.0014268886705135,
+      "bias_pp_by_specimen": {
+        "AsCast": -23.720120043498312,
+        "Q980_0h_WC": 21.010567719117468,
+        "Q980_9h_AC": -0.29472834163069606
+      }
+    },
+    "bse_low_plus_se_low": {
+      "n_rois": 12,
+      "per_specimen": [
+        {
+          "specimen": "AsCast",
+          "n_rois": 4,
+          "coverage": 1.0,
+          "mae_pp": 22.255923103163784,
+          "iou": 0.4577230394899321,
+          "wrong_stop_fraction_of_all": 1.0,
+          "wrong_stop_fraction_of_accepted": 1.0,
+          "cost_proxy": 838860.8
+        },
+        {
+          "specimen": "Q980_0h_WC",
+          "n_rois": 4,
+          "coverage": 1.0,
+          "mae_pp": 17.356939877323253,
+          "iou": 0.6317121169620743,
+          "wrong_stop_fraction_of_all": 1.0,
+          "wrong_stop_fraction_of_accepted": 1.0,
+          "cost_proxy": 838860.8
+        },
+        {
+          "specimen": "Q980_9h_AC",
+          "n_rois": 4,
+          "coverage": 1.0,
+          "mae_pp": 5.388525762101132,
+          "iou": 0.6556946966643659,
+          "wrong_stop_fraction_of_all": 0.5,
+          "wrong_stop_fraction_of_accepted": 0.5,
+          "cost_proxy": 838860.8
+        }
+      ],
+      "coverage": 1.0,
+      "mae_pp": 15.000462914196056,
+      "iou": 0.5817099510387908,
+      "wrong_stop_fraction_of_all": 0.8333333333333334,
+      "wrong_stop_fraction_of_accepted": 0.8333333333333334,
+      "cost_proxy": 838860.8000000002,
+      "cost_us_per_px": 0.8000000000000002,
+      "uncertainty_indicator": 0.44642475023050837,
+      "bias_pp": -1.4752075769608124,
+      "bias_pp_by_specimen": {
+        "AsCast": -22.255923103163784,
+        "Q980_0h_WC": 17.356939877323253,
+        "Q980_9h_AC": 0.4733604949580945
+      }
+    },
+    "bse_low_then_high": {
+      "n_rois": 12,
+      "per_specimen": [
+        {
+          "specimen": "AsCast",
+          "n_rois": 4,
+          "coverage": 1.0,
+          "mae_pp": 21.381368903467514,
+          "iou": 0.48079368882644025,
+          "wrong_stop_fraction_of_all": 1.0,
+          "wrong_stop_fraction_of_accepted": 1.0,
+          "cost_proxy": 10905190.4
+        },
+        {
+          "specimen": "Q980_0h_WC",
+          "n_rois": 4,
+          "coverage": 1.0,
+          "mae_pp": 15.993137987334606,
+          "iou": 0.7024146740170648,
+          "wrong_stop_fraction_of_all": 1.0,
+          "wrong_stop_fraction_of_accepted": 1.0,
+          "cost_proxy": 10905190.4
+        },
+        {
+          "specimen": "Q980_9h_AC",
+          "n_rois": 4,
+          "coverage": 1.0,
+          "mae_pp": 2.8511167328345786,
+          "iou": 0.7515145837594568,
+          "wrong_stop_fraction_of_all": 0.25,
+          "wrong_stop_fraction_of_accepted": 0.25,
+          "cost_proxy": 10905190.4
+        }
+      ],
+      "coverage": 1.0,
+      "mae_pp": 13.4085412078789,
+      "iou": 0.644907648867654,
+      "wrong_stop_fraction_of_all": 0.75,
+      "wrong_stop_fraction_of_accepted": 0.75,
+      "cost_proxy": 10905190.4,
+      "cost_us_per_px": 10.4,
+      "uncertainty_indicator": 0.36974518172738935,
+      "bias_pp": -1.7491092047433012,
+      "bias_pp_by_specimen": {
+        "AsCast": -21.381368903467514,
+        "Q980_0h_WC": 15.993137987334606,
+        "Q980_9h_AC": 0.14090330190300465
+      }
+    },
+    "training_mean": {
+      "n_rois": 12,
+      "per_specimen": [
+        {
+          "specimen": "AsCast",
+          "n_rois": 4,
+          "coverage": 1.0,
+          "mae_pp": 17.91452169418335,
+          "iou": null,
+          "wrong_stop_fraction_of_all": 1.0,
+          "wrong_stop_fraction_of_accepted": 1.0,
+          "cost_proxy": 419430.4
+        },
+        {
+          "specimen": "Q980_0h_WC",
+          "n_rois": 4,
+          "coverage": 1.0,
+          "mae_pp": 8.328080177307129,
+          "iou": null,
+          "wrong_stop_fraction_of_all": 1.0,
+          "wrong_stop_fraction_of_accepted": 1.0,
+          "cost_proxy": 419430.4
+        },
+        {
+          "specimen": "Q980_9h_AC",
+          "n_rois": 4,
+          "coverage": 1.0,
+          "mae_pp": 16.534805297851562,
+          "iou": null,
+          "wrong_stop_fraction_of_all": 1.0,
+          "wrong_stop_fraction_of_accepted": 1.0,
+          "cost_proxy": 419430.4
+        }
+      ],
+      "coverage": 1.0,
+      "mae_pp": 14.259135723114014,
+      "iou": null,
+      "wrong_stop_fraction_of_all": 1.0,
+      "wrong_stop_fraction_of_accepted": 1.0,
+      "cost_proxy": 419430.4000000001,
+      "cost_us_per_px": 0.4000000000000001,
+      "uncertainty_indicator": null,
+      "bias_pp": 0.0,
+      "bias_pp_by_specimen": {
+        "AsCast": -17.91452169418335,
+        "Q980_0h_WC": 1.379716396331787,
+        "Q980_9h_AC": 16.534805297851562
+      }
+    }
+  },
+  "comparisons": {
+    "adding_se_low_vs_bse_low": {
+      "mae_change_pp": -2.2844186202615613,
+      "mae_change_pp_by_specimen": {
+        "AsCast": -1.4641969403345283,
+        "Q980_0h_WC": -3.6536278417942136,
+        "Q980_9h_AC": -1.7354310786559417
+      },
+      "rois_with_lower_error": 11,
+      "rois_with_higher_error": 1
+    },
+    "adding_se_low_vs_bse_high": {
+      "mae_change_pp": 1.5919217063171562,
+      "mae_change_pp_by_specimen": {
+        "AsCast": 0.8745541996962682,
+        "Q980_0h_WC": 1.3638018899886468,
+        "Q980_9h_AC": 2.5374090292665534
+      },
+      "rois_with_lower_error": 4,
+      "rois_with_higher_error": 8
+    }
+  },
+  "runtime_s": 24.7,
+  "versions": {
+    "python": "3.14.10",
+    "numpy": "2.5.1",
+    "scipy": "1.18.0",
+    "scikit-learn": "1.9.0"
+  },
+  "provenance": {
+    "source": "HCCI SEM dataset v1, DOI 10.5281/zenodo.21931379",
+    "input_sha256": "4c5faaaf7542e3e298094a03c44177e68022ee1ebda07b93297c25c18443a140",
+    "run_py_sha256": "520585dd38b5b1df6e093aa0c6d75095edf0ede59afe7a2405107c7507a1b234",
+    "starter_sha256": "213e0a6c5a72637d3779c90d3bc56224d863852d5a60eb2965c7330355601a35"
+  }
+}
