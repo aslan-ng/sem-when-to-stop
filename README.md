@@ -169,8 +169,8 @@ The [area calibration study](docs/area-calibration.md) compares hard mask area
 and calibrated probability readouts at the same acquisition cost.
 The [whole-region training study](docs/whole-roi-training.md) tests direct
 fraction-error supervision and a separate penalty above five percentage points.
-The [team results comparison](docs/team-results-comparison.md) compares Ramin's
-Extra Trees and Ridge results with our estimators and acquisition policy.
+The [SEM-STOP research report](docs/sem-stop-results.md) summarizes our
+measurements, acquisition experiments, and robustness checks.
 
 ## Run the supervised acquisition experiment
 
