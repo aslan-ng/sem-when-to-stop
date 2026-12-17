@@ -1,0 +1,11 @@
+views: [se_low, bse_low]
+seed: 17
+threads: 4
+steps: 96
+screen_steps: 48
+learning_rate: 0.001
+tile: 128
+context: 16
+threshold: 0.5
+tolerance_pp: 5.0
+weights_sha256: f9ba47f142a81585f8980bd08c85da807f46dcf2db449c439954adbeb44ba82d

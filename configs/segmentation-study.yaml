@@ -1,0 +1,30 @@
+# The inner loop ranks by within-tolerance count, then MAE and mask IoU.
+# A second selector uses MAE first. Both are evaluated on whole held-out specimens.
+thresholds: [0.40, 0.50, 0.60]
+inner_stride: 2
+forest_defaults:
+  trees: 48
+  depth: 14
+  min_leaf: 8
+  pixels: 8192
+  max_features: sqrt
+  scales: [1, 4, 16]
+forest:
+  baseline: {}
+  regularized: {trees: 64, depth: 9, min_leaf: 24}
+  deeper: {trees: 72, depth: 22, min_leaf: 3, max_features: 0.5}
+  balanced: {class_weight: balanced_subsample}
+  texture: {texture: true}
+  local_contrast: {local_contrast: true}
+  texture_regularized: {trees: 64, depth: 11, min_leaf: 16, texture: true, local_contrast: true}
+  extra_views: {extra_views: true}
+  extra_texture: {extra_views: true, trees: 64, depth: 11, min_leaf: 16, texture: true, local_contrast: true}
+micronet:
+  baseline: {}
+  lower_lr: {learning_rate: 0.0003}
+  higher_lr: {learning_rate: 0.002}
+  area_loss: {area_weight: 1.0}
+  augmented: {photometric: true}
+  finetune_layer4: {encoder_lr: 0.00005, learning_rate: 0.0005}
+  combined: {encoder_lr: 0.00003, learning_rate: 0.0005, photometric: true, area_weight: 1.0}
+  extra_views: {extra_views: true, photometric: true}
