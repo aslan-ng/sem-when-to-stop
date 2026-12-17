@@ -9,7 +9,7 @@ import yaml
 from PIL import Image
 
 from reliable_sem.demo import make_demo
-from sem_stop.demo import collect, png, render, verify_steps
+from sem_stop.demo import collect, png, render, replay_choices, verify_steps
 from sem_stop.stopping_experiment import run
 
 
@@ -67,3 +67,31 @@ def test_build_from_locked_cpu_run(tmp_path):
     traces.write_text("\n".join(lines))
     with pytest.raises(ValueError, match="Trace fraction"):
         collect(data, tmp_path, [path])
+
+
+def test_public_choices_preserve_experiments():
+    policies = {
+        k: {}
+        for k in ("BSE only", "Always SE", "Gain > 0 pp", "Gain > 2 pp", "Gain > 5 pp")
+    }
+    assert [c["title"] for c in replay_choices(policies)] == [
+        "BSE Only",
+        "Always Acquire SE",
+        "Rule-Based",
+    ]
+    for size in ("4B", "9B"):
+        for prefix in ("", "Hybrid ", "Revised "):
+            for mode in ("Numeric", "Vision"):
+                policies[f"Qwen {size} · {prefix}{mode}"] = {}
+    choices = replay_choices(policies)
+    assert len(policies) == 17 and len(choices) == 11
+    assert len({c["title"] for c in choices}) == 5
+    assert not any("Revised" in c["key"] for c in choices)
+    assert replay_choices({"Qwen 9B · Hybrid Numeric": {}}) == [
+        {
+            "key": "Qwen 9B · Hybrid Numeric",
+            "title": "AI Agent + Reliability Gate",
+            "model": "Qwen 3.5 · 9B",
+            "input": "Measurements Only",
+        }
+    ]

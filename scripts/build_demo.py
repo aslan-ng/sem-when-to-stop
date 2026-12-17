@@ -12,7 +12,7 @@ def main() -> None:
     parser.add_argument("--results", type=Path, default=Path("results"))
     parser.add_argument("--runs", nargs="+", type=Path)
     parser.add_argument(
-        "--output", type=Path, default=Path("results/sem-stop-v0.7.0.html")
+        "--output", type=Path, default=Path("results/sem-stop-v0.7.1.html")
     )
     args = parser.parse_args()
     if args.output.exists():

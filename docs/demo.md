@@ -1,4 +1,4 @@
-# SEM-STOP offline replay · v0.7.0
+# SEM-STOP offline replay · v0.7.1
 
 The dashboard replays saved decisions. Its reference annotations and scores
 are evaluator data. The HTML contains them locally so it can work offline.
@@ -20,7 +20,7 @@ python experiments/run_stopping.py --model qwen3.5:9b
 
 # Generate the standalone HTML and open it on macOS
 python scripts/build_demo.py
-open results/sem-stop-v0.7.0.html
+open results/sem-stop-v0.7.1.html
 ```
 
 The builder discovers the most recently modified completed summary for each
@@ -38,11 +38,34 @@ per-pixel predictions were not archived. Use the original scientific
 environment for reproducibility. The [source data and attribution](../data/README.md)
 cover the registered crops and approximate annotations.
 
-The CPU-only path has five replay policies. The original two Qwen runs add four.
-The [v0.7.0 runs](decision-consistency.md) add eight more. Run the Qwen
-commands above again with `--consistency` before building to include them.
-Choose a Hybrid policy to see which tools were actually called and the
-separate Python gate decision. Revised policies show the JSON reason code.
+## Choose a policy
+
+Replay and Compare policies offer up to five choices. Only recorded
+configurations appear. The first three work with the CPU run alone.
+
+| Policy | Who makes the decision? |
+|---|---|
+| BSE Only | Always accept the first BSE regression estimate. |
+| Always Acquire SE | Buy SE and accept its mask fraction. |
+| Rule-Based | Apply the training-neighbor rule with the 0 pp gain cutoff. |
+| AI Agent | Qwen decides whether to buy SE, accept or abstain. |
+| AI Agent + Reliability Gate | Qwen controls imaging. Python accepts when at least two of three training neighbors met tolerance. |
+
+For either AI policy choose **Model** (Qwen 3.5 · 4B or 9B) and **Input**
+(Measurements Only or Images + Measurements). The two original Qwen commands
+above supply AI Agent. Repeat them with `--consistency` before building to
+include AI Agent + Reliability Gate. See the [tool study](decision-consistency.md).
+
+**Compare policies → All regions** shows every available combination of
+policy, model and input (11 rows with both model runs from each version).
+Check marks highlight the selections above. Changing either card keeps all
+rows visible.
+
+**Experiments** retains the full record, including the 2 and 5 pp gain
+cutoffs and the Revised prompt experiment. Hybrid in the historical results
+means AI Agent + Reliability Gate. Numeric means Measurements Only.
+Vision means Images + Measurements.
+
 Model explanations are recorded verbatim and may contradict the action.
 Select **Tool audit · 4B** for a recorded diagnostic request and SE purchase.
 **Compare policies** also reports tool totals across regions. The flag counts

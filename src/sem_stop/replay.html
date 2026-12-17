@@ -24,13 +24,31 @@ hr{border:0;border-top:1px solid #e1e9e6;margin:18px 0}.signal{display:flex;gap:
 .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:15px;margin:16px 0}.compare{padding:18px}.compare select{width:100%}.compare h2{margin:8px 0}.compare p{margin:8px 0}.chip{background:#e3f3ec;color:#076357;font-size:12px;padding:5px 10px;border-radius:20px}
 footer{border-top:1px solid #d6e1de;margin:12px auto;padding:14px 0 25px}a{color:#006c62}details{margin-top:12px}summary{cursor:pointer;font-weight:600}.compact{font-size:13px}.pad{padding:16px 20px}.light{color:#ace7dc}
 @media(max-width:900px){.grid{grid-template-columns:1fr}.stage{width:min(100%,60vh)}.intro .right{margin:0;flex-wrap:wrap}.info{padding:16px}header>div{flex-wrap:wrap;gap:0;padding-top:12px}nav{order:3;width:100%;gap:20px}nav button{padding:14px 0 10px}.pair{grid-template-columns:1fr}.intro{gap:14px}.toolbar{padding:10px}.intro label,.intro select{width:100%}.intro .right{width:100%}.big{font-size:29px}.tag{font-size:10px}.row{flex-wrap:wrap}}
+.filters,.picker{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.filters select,.picker select{min-width:0;width:100%;padding:10px 8px}
+.filters label,.picker label{min-width:0}
+#policy{width:220px}
+#input{width:205px}
+.compare .picker{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}
+.compare .picker label:first-child{grid-column:1/-1}
+.description{font-size:14px;color:#425e60;margin:0 0 14px;line-height:1.5}
+.compare .description{margin:12px 0}
+@media(max-width:1180px){.filters{width:100%;margin-left:0}.filters .picker{flex:1}.filters label{flex:1 1 auto}}
+@media(max-width:900px){.filters,.filters .picker{display:grid;grid-template-columns:1fr;width:100%}#policy,#input{width:100%}}
+@media(max-width:510px){.compare .picker{grid-template-columns:1fr}}
+#totals :is(th,td):nth-child(-n+3){text-align:left}
+#totals :is(th,td){padding:11px 9px}
+#totals .selected{background:#dcf4ed}
+#totals .selected td:first-child{box-shadow:inset 4px 0 #087969;font-weight:600;color:#075c50}
+#totals .selected td:first-child::before{content:"✓ ";color:#087969}
 </style></head>
 <body>
 <header><div><strong><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#81e7cd" stroke-width="2.5"><path d="M3 11V3H11M21 3H29V11M29 21V29H21M11 29H3V21"/><circle cx="16" cy="16" r="7"/><path d="M6 16H26"/></svg>SEM-STOP</strong>
 <nav aria-label="Views"><button data-page="replay">Replay</button><button data-page="compare">Compare policies</button><button data-page="history">Experiments</button></nav><span class="tag right" id="source"></span></div></header>
 <main>
 <div class="row intro"><div><h1 id="title"></h1><small id="subtitle"></small></div>
-<div class="right"><label id="roiBox">Region<select id="roi"></select></label><label id="policyBox">Policy<select id="policy"></select></label></div></div>
+<div class="right filters"><label id="roiBox">Region<select id="roi"></select></label><div id="policyBox" class="picker"></div></div></div>
+<p class="description" id="description"></p>
 <div id="cases" class="row" style="margin-bottom:16px;flex-wrap:wrap"><span class="cap">Guided examples</span></div>
 <section id="replay" class="grid">
 <div class="viewer">
@@ -51,9 +69,9 @@ footer{border-top:1px solid #d6e1de;margin:12px auto;padding:14px 0 25px}a{color
 </section>
 <section id="compare" hidden><div class="pair" id="pair"></div>
 <div class="card" id="auditCard" style="margin-bottom:16px">
-<div class="pad"><h2>Hybrid tool use</h2>
+<div class="pad"><h2>AI agent tool use with the reliability gate</h2>
 <p class="note">Executed Qwen calls across all regions. Python supplies BSE automatically and applies the acceptance gate after imaging. Flags mark SE purchases with “stop imaging” in the reason.</p></div>
-<div class="table" id="auditTable"></div></div><div class="card"><div class="pad"><h2>All regions</h2><p class="note">Each policy starts with low-dwell BSE. Cost includes purchases followed by abstention.</p></div><div class="table" id="totals"></div></div></section>
+<div class="table" id="auditTable"></div></div><div class="card"><div class="pad"><h2>All regions</h2><p class="note">Check marks highlight the configurations selected above. Costs include purchases followed by abstention.</p></div><div class="table" id="totals"></div></div></section>
 <section id="history" hidden><div class="card"><div class="row pad"><label>Scope<select id="scope"></select></label><label>Coverage<select id="coverage"><option>All policies</option><option>Full coverage only</option></select></label><button id="download" class="right">Export CSV</button></div><div class="table" id="results"></div></div><p class="note pad" id="runs"></p></section>
 <p class="note" style="margin-top:15px" id="note"></p>
 </main>
@@ -65,16 +83,67 @@ const data=JSON.parse(document.getElementById("data").textContent);
 const $=id=>document.getElementById(id), text=(id,s)=>$(id).textContent=s;
 const pct=n=>n==null?"—":(100*n).toFixed(2)+"%", pp=n=>n==null?"—":n.toFixed(2), cost=n=>(n/1e6).toFixed(3)+"M";
 const names=Object.keys(data.policies), ids=Object.keys(data.regions);
-const policy=()=>$("policy").value, region=()=>data.regions[$("roi").value], steps=()=>region().episodes[policy()];
+const region=()=>data.regions[$("roi").value], steps=()=>region().episodes[current.key];
 const action={acquire:"Acquire low-dwell SE",accept:"Accept estimate",abstain:"Abstain"};
 const options=(el,values,selected)=>{el.replaceChildren(...values.map(v=>new Option(v.replaceAll("_"," "),v)));if(values.includes(selected))el.value=selected};
 const pressed=(id,on)=>$(id).setAttribute("aria-pressed",String(on));
 const make=(tag,s)=>{const e=document.createElement(tag);e.textContent=s;return e};
 let page="replay", pos=0, view=0, mode="raw", revealed=false;
-let pair=["Qwen 4B · Vision","Gain > 0 pp"].map((v,i)=>names.includes(v)?v:names[i]);
+const choices=data.choices;
+const titles=[...new Set(choices.map(c=>c.title))];
+const findChoice=key=>choices.find(c=>c.key===key);
+const descriptions={
+ "BSE Only":"Use the first BSE image and accept the regression estimate.",
+ "Always Acquire SE":"Acquire SE for every region and accept the fraction measured from its segmentation mask.",
+ "Rule-Based":"Accept with at least two reliable neighbors out of three. Otherwise buy SE if predicted gain exceeds 0 pp, or abstain.",
+ "AI Agent":"Qwen decides whether to accept the estimate, acquire SE or abstain.",
+ "AI Agent + Reliability Gate":"Qwen decides whether to acquire SE. Python accepts the final estimate only if at least two of three training neighbors met tolerance."
+};
+function picker(container, prefix, initial, onChange){
+ const fields={};
+ for(const name of ["policy","model","input"]){
+  const label=make("label",name[0].toUpperCase()+name.slice(1));
+  const field=make("select","");
+  field.id=prefix+name;
+  label.append(field);
+  container.append(label);
+  fields[name]=field;
+ }
+ const {policy,model,input}=fields;
+ options(policy,titles,initial.title);
+ let selected=initial;
+ function sync(choice){
+  selected=choice;
+  policy.value=choice.title;
+  model.parentElement.hidden=input.parentElement.hidden=!choice.model;
+  if(!choice.model)return;
+  const family=choices.filter(c=>c.title===choice.title);
+  options(model,[...new Set(family.map(c=>c.model))],choice.model);
+  options(input,family.filter(c=>c.model===choice.model).map(c=>c.input),choice.input);
+ }
+ function update(){
+  const family=choices.filter(c=>c.title===policy.value);
+  const models=family.filter(c=>c.model===model.value);
+  const next=models.find(c=>c.input===input.value) || models[0] ||
+             family.find(c=>c.input===input.value) || family[0];
+  sync(next);
+  onChange(selected);
+ }
+ policy.onchange=model.onchange=input.onchange=update;
+ sync(initial);
+ return sync;
+}
+let current=findChoice("Qwen 4B · Vision") || findChoice("Gain > 0 pp") || choices[0];
+const pair=[current,choices.find(c=>c.title==="Rule-Based"&&c!==current)||choices.find(c=>c!==current)];
+const syncReplay=picker($("policyBox"),"",current,choice=>{current=choice;reset()});
+function replayChoice(choice){
+ current=choice;
+ syncReplay(choice);
+ page="replay";
+ reset();
+}
 options($("roi"),ids,"Q980_0h_WC_Overview_Nital");
-options($("policy"),names,names.includes("Qwen 4B · Vision")?"Qwen 4B · Vision":"Gain > 0 pp");
-text("source",data.source.toUpperCase()+"  /  OFFLINE  ·  0.7.0");
+text("source",data.source.toUpperCase()+"  /  OFFLINE  ·  0.7.1");
 $("credit").hidden=data.source==="synthetic";
 const examples=[
  ["Overview · vision","Q980_0h_WC_Overview_Nital","Qwen 4B · Vision"],
@@ -84,9 +153,9 @@ const examples=[
  ["Tool audit · 4B","AsCast_Detail_Nital","Qwen 4B · Hybrid Vision"]
 ];
 for(const [title,roi,name] of examples){
- if(!ids.includes(roi)||!names.includes(name))continue;
+ if(!ids.includes(roi)||!findChoice(name))continue;
  const button=make("button",title);button.style.padding="6px 12px";
- button.onclick=()=>{$("roi").value=roi;$("policy").value=name;reset()};
+ button.onclick=()=>{$("roi").value=roi;replayChoice(findChoice(name))};
  $("cases").append(button);
 }
 function picture(){
@@ -143,7 +212,7 @@ function display(){
  }
  $("prev").disabled=!pos&&!revealed;
  text("next",revealed?"Restart replay ↺":s.action==="acquire"?"View SE acquisition →":"Reveal reference →");
- text("explain","Hits count similar cross-fitted training regions, not calibrated probabilities. Gain predicts the drop in absolute error after SE. Cost sums dwell in microseconds × crop pixels, excluding inference. Times refer to recorded model calls. Model reasons may conflict with the executed action. The SE mask is mint and the reference is amber. Source run "+data.policies[policy()].run);
+ text("explain","Hits count similar cross-fitted training regions, not calibrated probabilities. Gain predicts the drop in absolute error after SE. Cost sums dwell in microseconds × crop pixels, excluding inference. Times refer to recorded model calls. Model reasons may conflict with the executed action. The SE mask is mint and the reference is amber. Source run "+data.policies[current.key].run);
 }
 function reset(){pos=0;view=0;mode="raw";revealed=false;draw()}
 $("next").onclick=()=>{
@@ -166,27 +235,41 @@ function table(id,headers,rows){
 }
 function compare(){
  const r=region();$("pair").replaceChildren();
- pair.forEach((name,i)=>{
+ pair.forEach((choice,i)=>{
+  const name=choice.key;
   const card=make("div","");card.className="compare card";
-  const select=make("select","");select.setAttribute("aria-label","Policy "+(i+1));options(select,names,name);
-  select.onchange=()=>{pair[i]=select.value;compare()};
+  const fields=make("div","");fields.className="picker";
+  fields.setAttribute("role","group");fields.setAttribute("aria-label","Comparison "+(i+1));
+  picker(fields,"side"+i+"-",choice,next=>{
+   const focused=document.activeElement.id;
+   pair[i]=next;compare();
+   $(focused)?.focus();
+  });
+  const description=make("div",descriptions[choice.title]);description.className="description";
   const path=r.episodes[name],last=path.at(-1),q=last.report;
-  card.append(select,make("h2",action[last.action]),make("small",path.map(s=>s.report.view.toUpperCase().replace("_"," ")).join(" → ")+"  ·  "+cost(q.cost_proxy)),
+  card.append(fields,description,make("h2",action[last.action]),make("small",path.map(s=>s.report.view.toUpperCase().replace("_"," ")).join(" → ")+"  ·  "+cost(q.cost_proxy)),
     make("p",pct(q.fraction)+" estimate   ·   "+pp(100*Math.abs(q.fraction-r.reference))+" pp error"),
     make("small",last.reason));
   const button=make("button","Replay this policy →");button.style.display="block";button.style.marginTop="15px";
-  button.onclick=()=>{$("policy").value=name;page="replay";reset()};card.append(button);$("pair").append(card);
+  button.onclick=()=>replayChoice(choice);card.append(button);$("pair").append(card);
  });
  const hybrids=names.filter(n=>n.includes("Hybrid")&&data.policies[n].audit);
  $("auditCard").hidden=!hybrids.length;
  table("auditTable",["Policy","Model requests","inspect_bse","acquire_se","stop_imaging","Fallbacks","Flags"],hybrids.map(n=>{
    const c=data.policies[n].audit;
-   return [n,c.model_requests,...["executed.inspect_bse","executed.acquire_se","executed.stop_imaging","fallback.abstain","review.acquire_mentions_stop"].map(key=>c[key]||0)]
+   return [n.replace("Hybrid Numeric","Measurements Only").replace("Hybrid Vision","Images + Measurements"),c.model_requests,...["executed.inspect_bse","executed.acquire_se","executed.stop_imaging","fallback.abstain","review.acquire_mentions_stop"].map(key=>c[key]||0)]
  }));
- table("totals",["Policy","SE buys","Accepted","Wrong / all","Wrong / accepted","MAE (pp)","Mean cost"],names.map(n=>{
-  const s=data.policies[n].stats;
-  return [n,s.upgrades,s.accepted+"/"+s.n_rois,s.wrong+"/"+s.n_rois,s.accepted?s.wrong+"/"+s.accepted:"—",pp(s.mae_pp),cost(s.cost_proxy)]
+ table("totals",["Policy","Model","Input","SE buys","Accepted","Wrong / all","Wrong / accepted","MAE (pp)","Mean cost"],choices.map(c=>{
+  const s=data.policies[c.key].stats;
+  return [c.title,c.model??"—",c.input??"—",s.upgrades,s.accepted+"/"+s.n_rois,s.wrong+"/"+s.n_rois,s.accepted?s.wrong+"/"+s.accepted:"—",pp(s.mae_pp),cost(s.cost_proxy)]
  }));
+ const rows=$("totals").querySelectorAll("tbody tr");
+ choices.forEach((choice,i)=>{
+  if(pair.includes(choice)){
+   rows[i].classList.add("selected");
+   rows[i].cells[0].setAttribute("aria-label",choice.title+" (selected)");
+  }
+ });
 }
 const all=[...data.history,...names.map(n=>({version:"0.5",experiment:"Adaptive & controls",policy:n,...data.policies[n]}))];
 const scopes=["All specimens",...new Set(Object.values(data.regions).map(r=>r.specimen))];
@@ -200,7 +283,7 @@ function historyTable(){
   const row=[item.policy.replaceAll("_"," "),"v"+item.version,item.experiment,pct(s.coverage),pp(s.mae_pp),s.iou==null?"—":s.iou.toFixed(3),pct(s.wrong_stop_fraction_of_all),pct(s.wrong_stop_fraction_of_accepted),cost(s.cost_proxy)];
   rows.push(row);csvRows.push([scope,...row,item.run]);sources.add(item.run);
  }
- table("results",headers,rows);text("runs",rows.length+" policy results · "+sources.size+" saved runs · Export includes source directories. Batch random comparator uses seed 17.");
+ table("results",headers,rows);text("runs",rows.length+" policy results · "+sources.size+" saved runs · Export includes source directories. Revised means a change to the decision prompt and response format. Hybrid means Python checks reliability after Qwen stops imaging. The batch random comparator uses seed 17.");
 }
 $("scope").onchange=$("coverage").onchange=historyTable;
 $("download").onclick=()=>{
@@ -212,6 +295,8 @@ function draw(){
   $(b.dataset.page).hidden=b.dataset.page!==page;b.setAttribute("aria-pressed",String(b.dataset.page===page))
  }
  $("cases").hidden=page!=="replay"||$("cases").children.length===1;
+ $("description").hidden=page!=="replay";
+ text("description",descriptions[current.title]);
  $("policyBox").hidden=page!=="replay";$("roiBox").hidden=page==="history";
  const info={
   replay:["Acquisition replay","Recorded decisions · "+ids.length+" regions across "+(scopes.length-1)+" specimens","Select a region and step through its recorded decisions. The estimate follows the latest acquisition, even when reviewing an earlier image."],
@@ -221,6 +306,6 @@ function draw(){
  if(page==="replay")display();else if(page==="compare")compare();else historyTable();
 }
 for(const b of document.querySelectorAll("[data-page]"))b.onclick=()=>{page=b.dataset.page;draw()};
-$("roi").onchange=$("policy").onchange=reset;
+$("roi").onchange=reset;
 draw();
 </script></body></html>

@@ -196,6 +196,35 @@ def add_run(path: Path, regions: dict, policies: dict, config: dict) -> None:
             region["episodes"][title] = steps
 
 
+def replay_choices(policies: dict) -> list[dict]:
+    """Map the short public menu onto existing recorded policy identifiers."""
+    choices = []
+    for key, title in (
+        ("BSE only", "BSE Only"),
+        ("Always SE", "Always Acquire SE"),
+        ("Gain > 0 pp", "Rule-Based"),
+    ):
+        if key in policies:
+            choices.append({"key": key, "title": title})
+    for prefix, title in (("", "AI Agent"), ("Hybrid ", "AI Agent + Reliability Gate")):
+        for size in ("4B", "9B"):
+            for mode, label in (
+                ("Vision", "Images + Measurements"),
+                ("Numeric", "Measurements Only"),
+            ):
+                key = f"Qwen {size} · {prefix}{mode}"
+                if key in policies:
+                    choices.append(
+                        {
+                            "key": key,
+                            "title": title,
+                            "model": f"Qwen 3.5 · {size}",
+                            "input": label,
+                        }
+                    )
+    return choices
+
+
 def collect(data: Path, root: Path, runs: list[Path] | None = None) -> dict:
     ds = Dataset(data)
     source = "synthetic" if ds.synthetic else "hcci"
@@ -226,6 +255,7 @@ def collect(data: Path, root: Path, runs: list[Path] | None = None) -> dict:
         "tolerance": config["tolerance_pp"],
         "regions": regions,
         "policies": policies,
+        "choices": replay_choices(policies),
         "history": [] if ds.synthetic else history(root),
     }
 

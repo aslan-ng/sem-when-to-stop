@@ -15,7 +15,7 @@ After setup and data preparation, build from your saved v0.5.0 or v0.7.0 runs.
 python experiments/run_stopping.py
 # With existing runs you can start here
 python scripts/build_demo.py
-open results/sem-stop-v0.7.0.html
+open results/sem-stop-v0.7.1.html
 ```
 
 On other platforms, open the HTML file in a browser. To include Qwen,
