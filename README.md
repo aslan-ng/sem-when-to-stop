@@ -141,6 +141,37 @@ python scripts/plot_fusion.py RUN_DIRECTORY results/fusion.png
 Each run saves settings, predictions and costs by region, timing and training
 diagnostics, and summary scores by specimen. See the [protocol and full results](docs/fusion.md).
 
+## Train carbide masks with MicroNet
+
+Prepare the HCCI data using the instructions above. Install the optional
+segmentation dependencies and save the [published ResNet-18 encoder weights](https://huggingface.co/jstuckner/microscopy-resnet18-imagenet-micronet/tree/bed9ea4)
+locally. The runner verifies the checkpoint against the SHA-256 in
+[configs/micronet.yaml](configs/micronet.yaml).
+
+```sh
+python -m pip install -e '.[segmentation]'
+python experiments/run_micronet.py --weights weights/resnet18_imagenet-micronet_weights.pth
+```
+
+Train a U-Net decoder independently for low-dwell SE and BSE while keeping
+the MicroNet encoder fixed. Each fold trains on two specimens and predicts
+masks for all four regions of the remaining specimen. The run writes the
+settings, fold decoders, prediction PNGs, per-region fraction errors and IoU,
+and summary scores under `results/`. Compare `micronet_se_low` with `se_hard`
+and `micronet_bse_low` with `bse_hard` from the fusion run for matched inputs
+and acquisition costs.
+
+The [segmentation study](docs/segmentation-study.md) reproduces the grouped
+hyperparameter search, extra training views, and held-out model blends.
+The [adaptive replay study](docs/adaptive-replay.md) uses locked estimators to
+compare when to request SE and when to abstain.
+The [area calibration study](docs/area-calibration.md) compares hard mask area
+and calibrated probability readouts at the same acquisition cost.
+The [whole-region training study](docs/whole-roi-training.md) tests direct
+fraction-error supervision and a separate penalty above five percentage points.
+The [SEM-STOP research report](docs/sem-stop-results.md) summarizes our
+measurements, acquisition experiments, and robustness checks.
+
 ## Run the supervised acquisition experiment
 
 ```sh
