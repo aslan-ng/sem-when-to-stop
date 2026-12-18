@@ -83,7 +83,7 @@ section{padding:35px 0}table{font-size:13px}td,th{padding:9px 2px}}
 <div class="intro">
 <div class="eyebrow">Microscopy Hackathon 3 &nbsp; / &nbsp; Challenge 3.19</div>
 <h1>When should we stop scanning?</h1>
-<p>We used two short electron microscope scans to measure how much of a cast iron image is covered by carbides (hard particles). By learning where to trust each scan, our model cut mean error by 35% compared with our earlier method.</p>
+<p>We used two short scanning electron microscope (SEM) scans to measure the area covered by carbides, hard particles in cast iron. We also tested when a second scan was worth taking.</p>
 <div class="actions"><a class="primary" href="report.pdf">Read the report (PDF)</a><a href="#results">See results ↓</a></div>
 </div>
 <figure>
@@ -101,19 +101,19 @@ section{padding:35px 0}table{font-size:13px}td,th{padding:9px 2px}}
 </figure>
 </div>
 <div class="metrics" id="results">
-<p><strong>35%</strong>Lower mean absolute error than our earlier model, from 8.85 to 5.72 percentage points.</p>
+<p><strong>5.72</strong>Percentage points of mean absolute error across 12 regions from three held-out specimens.</p>
 <p><strong>9 of 12</strong>Regions within five percentage points of the expert reference, up from seven.</p>
-<p><strong>2 scans</strong>Both methods used the same two views per region. The new model used more computation.</p>
+<p><strong>1/13</strong>Two short scans used one thirteenth of the beam dwell of a short scan followed by a long scan (0.80 vs 10.40 µs per pixel).</p>
 </div>
 <section>
 <h2>When is a second scan worth it?</h2>
 <div class="columns">
 <div><h3>When accuracy comes first</h3><p>We recommend taking both short scans, then reviewing the highlighted image and estimate. The refined model reported all 12 regions. Three missed the target, so accepting every estimate would lead to three wrong stops.</p></div>
-<div><h3>When scan time is limited</h3><p>In a separate test with our earlier models, we chose six regions for a second scan. At 75% of the full imaging budget, this cut mean error by 22% compared with random selection. Fewer regions met the target, though, so the choice depends on which outcome matters most.</p></div>
+<div><h3>When scan time is limited</h3><p>In a separate test with our earlier estimator, we selected six of 12 regions for a second scan. This reduced beam dwell by 25% compared with scanning every region twice. At equal cost, our ranking lowered mean error by 22% versus random selection, but fewer regions met the target.</p></div>
 </div>
 <details><summary>How did we improve the measurement?</summary>
-<p>In scanning electron microscopy (SEM), backscattered electrons (BSE) highlight differences in composition and secondary electrons (SE) show surface texture. A random forest and a neural network each predict where carbide appears in each view.</p>
-<p>Our earlier model gave SE a fixed 75% weight and BSE 25%. The new model learns where to trust each detector. We average six predictions and count the pixels marked as carbide. The comparison above shows one large improvement on a sample excluded from training. The expert reference covers 40.00% of that image.</p>
+<p>In scanning electron microscopy (SEM), backscattered electrons (BSE) highlight differences in composition and secondary electrons (SE) show surface texture. A random forest and a U-Net neural network each predict where carbide appears in each view.</p>
+<p>Our earlier model gave SE a fixed 75% weight and BSE 25%. The new model learns where to trust each detector. We average six predictions and count the pixels marked as carbide. Mean error fell 35% from 8.85 to 5.72 percentage points at the same imaging cost, with more computation. The comparison above shows one large improvement on a sample excluded from training. The expert reference covers 40.00% of that image.</p>
 </details>
 <details><summary>How consistent were the results across specimens?</summary>
 <p>We tested four regions from each of three specimens on a Helios microscope. Each time, we trained on two specimens and tested on the third. The table shows mean absolute error in percentage points. Lower is better.</p>
@@ -122,7 +122,7 @@ section{padding:35px 0}table{font-size:13px}td,th{padding:9px 2px}}
 <p>Average overlap between predicted and reference masks (intersection over union) rose from 0.585 to 0.686. These results are exploratory. On a Zeiss microscope, the individual refinement models met the target in zero of 12 regions.</p>
 </details>
 <details><summary>Can we trust an automatic stop?</summary>
-<p>Our earlier acquisition rule ranked regions by the predicted benefit of another view. Mean error was 8.66 percentage points versus 11.11 across 64 equal-cost random plans. Only three regions met the target versus 4.5 on average. The imaging budget estimates beam dwell from recorded scans and excludes instrument overhead.</p>
+<p>A kernel model used the first BSE scan to predict the benefit of adding SE. For each specimen, we chose the highest-ranked region in each of two dwell groups. Mean error was 8.66 percentage points versus 11.11 across 64 equal-cost random plans. Only three regions met the target versus 4.5 on average. The imaging budget estimates beam dwell from recorded scans and excludes instrument overhead.</p>
 <p>With both views, our earlier model met the target in only three of the six regions it ranked safest. We have yet to test early stopping with the refined model.</p>
 <p><a href="replay.html">Explore the earlier Qwen agent replay</a> to see saved decisions to acquire, accept or abstain. It shows the v0.7.1 experiments, which used different models from the refined results above.</p>
 </details>
