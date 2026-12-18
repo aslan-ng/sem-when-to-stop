@@ -103,7 +103,7 @@ A segmentation network needs more labeled images than eight regions. Transfer le
 | Optimizer | Adam, $2\cdot10^{-4}$, then $10^{-5}$ | AdamW, $10^{-3}$ |
 | Input | Fast SE image, random 256-pixel crops | The same |
 
-The recipe of the fine-tuned network follows the defaults of the MicroNet authors, adapted so that it runs on a processor. The number of steps was set by a written rule from the training loss of one spare network, without looking at a held-out region. The fine-tuned network is used alone, and as the SE part of the late fusion:
+The recipe of the fine-tuned network follows the defaults of the MicroNet authors, adapted so that it runs on a processor. The number of steps was set by a written rule from the training loss of one spare network, trained on the two training specimens of the first round. No held-out score was looked at, but these two specimens are held out in the other two rounds, so the step count is not fully independent of the test data. The fine-tuned network is used alone, and as the SE part of the late fusion:
 
 ```math
 P = 0.25\,\frac{E_B + F_B}{2} + 0.75\,N_S
@@ -370,7 +370,7 @@ The challenge starter publishes threshold baselines on the same crops and splits
 ## 15. Limitations
 
 - **Three specimens.** One specimen carries a third of every average. Most comparisons would change if one specimen were replaced.
-- **The outer test was used repeatedly.** V6 and V7 were designed with knowledge of earlier results on the same specimens. Their numbers are probably too optimistic for new material.
+- **The outer test was used repeatedly.** V6 and V7 were designed with knowledge of earlier results on the same specimens. The step count of the network came from the training loss on two specimens that are held out in the other rounds. These numbers are probably too optimistic for new material.
 - **Many readouts.** V7 scored 32 readouts. Their order within about 1 pp should not be trusted.
 - **No test of the pretraining.** The plan included the same network from random weights only if the primary test had passed. It did not, so we cannot separate the pretraining from the architecture.
 - **The reference is approximate** and was made with both detectors.
