@@ -1,0 +1,10 @@
+# From the repository root, run: python -m pip install -r requirements.txt
+# Install SEM-STOP and all optional experiment, plotting and test dependencies.
+# pyproject.toml defines the dependency ranges for the package and each extra.
+-e .[agents,dev,plots,segmentation]
+
+# Match the reported CPU training environment on Python 3.13 (docs/experiment-report.md).
+# Other Python versions use the compatible ranges in pyproject.toml.
+torch==2.15.0 ; python_version == "3.13"
+torchvision==0.29.2 ; python_version == "3.13"
+scikit-learn==1.10.0 ; python_version == "3.13"
